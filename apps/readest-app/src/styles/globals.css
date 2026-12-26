@@ -2260,6 +2260,7 @@
 :root[data-theme^='qbl-claro-'] .qbl-console {
   font-family: var(--font-sans);
   font-size: 15px;
+  background: var(--qbl-cream);
 }
 :root[data-theme^='qbl-claro-'] .qbl-head {
   font-family: var(--font-sans);
