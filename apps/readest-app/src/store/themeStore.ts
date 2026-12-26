@@ -430,14 +430,14 @@ export const useThemeStore = create<ThemeState>((set, get) => {
     resetThemeScopes: () => {
       if (typeof window !== 'undefined' && localStorage) {
         localStorage.setItem('themeMode', 'auto');
-        localStorage.setItem('themeColor', 'default');
+        localStorage.setItem('themeColor', getDefaultThemeColor());
         localStorage.removeItem(LIBRARY_THEME_MODE_KEY);
         localStorage.removeItem(LIBRARY_THEME_COLOR_KEY);
       }
       const activeMode = applyActiveScope(
         {
           readerThemeMode: 'auto',
-          readerThemeColor: 'default',
+          readerThemeColor: getDefaultThemeColor(),
           libraryThemeMode: null,
           libraryThemeColor: null,
         },

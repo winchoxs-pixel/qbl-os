@@ -310,9 +310,11 @@ export const themes: Theme[] = [
   ...qblThemes,
 ];
 
-// The reader theme until one is picked: Contrast on e-ink devices.
+// The theme until one is picked: QBL-OS starts in Green Phosphor, and in
+// Contrast on e-ink devices.
+export const QBL_DEFAULT_THEME_COLOR = 'qbl-verde';
 export const getDefaultThemeColor = () =>
-  typeof window !== 'undefined' && window.__READEST_IS_EINK ? 'contrast' : 'default';
+  typeof window !== 'undefined' && window.__READEST_IS_EINK ? 'contrast' : QBL_DEFAULT_THEME_COLOR;
 
 const themeBlock = (name: string, palette: Palette, scheme: ColorScheme): string => {
   const declarations = Object.entries(themeVariables(palette, scheme))
