@@ -47,6 +47,11 @@ const statusOf = (book: Book): Exclude<Filter, 'all'> => {
   return 'unread';
 };
 
+// A retro glyph like [►]; the light skin draws it as a small badge.
+const Ico = ({ children }: { children: React.ReactNode }) => (
+  <span className='qbl-ico'>{children}</span>
+);
+
 const formatDate = (ms?: number) =>
   ms ? new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '—';
 
@@ -172,10 +177,10 @@ const QblConsole: React.FC<QblConsoleProps> = ({
     status === 'finished' ? _('FINISHED') : status === 'reading' ? _('READING') : _('UNREAD');
 
   const tabs = [
-    { key: 'books', label: _('[1] BOOKS'), onClick: () => setTab('books') },
-    { key: 'reader', label: _('[2] READER'), onClick: openReaderTab },
-    { key: 'saved', label: _('[3] SAVED'), onClick: () => setTab('saved') },
-    { key: 'settings', label: _('[4] SETTINGS'), onClick: onOpenSettings },
+    { key: 'books', num: '1', label: _('BOOKS'), onClick: () => setTab('books') },
+    { key: 'reader', num: '2', label: _('READER'), onClick: openReaderTab },
+    { key: 'saved', num: '3', label: _('SAVED'), onClick: () => setTab('saved') },
+    { key: 'settings', num: '4', label: _('SETTINGS'), onClick: onOpenSettings },
   ];
 
   const steps = [
@@ -249,7 +254,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
           </div>
         </div>
         <nav aria-label={_('Sections')} className='flex flex-1 flex-wrap gap-1.5'>
-          {tabs.map(({ key, label, onClick }) => (
+          {tabs.map(({ key, num, label, onClick }) => (
             <button
               key={key}
               type='button'
@@ -257,7 +262,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
               aria-current={tab === key ? 'page' : undefined}
               className={clsx('qbl-tab qbl-head', tab === key && 'qbl-on')}
             >
-              {label}
+              <span className='qbl-ico'>[{num}]</span> <span className='qbl-word'>{label}</span>
             </button>
           ))}
         </nav>
@@ -276,7 +281,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
             >
               <span className='qbl-head text-5xl leading-[.9]'>{step.num}</span>
               <span className='font-semibold'>
-                {step.icon} {step.label}
+                <Ico>{step.icon}</Ico> {step.label}
               </span>
               <span className='line-clamp-2 text-xs opacity-80'>{step.note}</span>
             </button>
@@ -330,7 +335,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
                   )}
                 </p>
                 <button type='button' className='qbl-btn qbl-primary' onClick={onImport}>
-                  {_('[+] Add books')}
+                  <Ico>[+]</Ico> {_('Add books')}
                 </button>
               </div>
             ) : (
@@ -434,14 +439,14 @@ const QblConsole: React.FC<QblConsoleProps> = ({
                         className='qbl-btn qbl-primary'
                         onClick={() => readAs(selected, false)}
                       >
-                        {_('[►] Read in pages')}
+                        <Ico>[►]</Ico> {_('Read in pages')}
                       </button>
                       <button
                         type='button'
                         className='qbl-btn'
                         onClick={() => readAs(selected, true)}
                       >
-                        {_('[≋] Read in continuous scroll')}
+                        <Ico>[≋]</Ico> {_('Read in continuous scroll')}
                       </button>
                       <div className='flex gap-2'>
                         <button
@@ -449,19 +454,19 @@ const QblConsole: React.FC<QblConsoleProps> = ({
                           className='qbl-btn flex-1'
                           onClick={() => sendBook(selected)}
                         >
-                          {_('[↑] Send')}
+                          <Ico>[↑]</Ico> {_('Send')}
                         </button>
                         <button
                           type='button'
                           className='qbl-btn flex-1'
                           onClick={() => onShowDetails(selected)}
                         >
-                          {_('[i] Details')}
+                          <Ico>[i]</Ico> {_('Details')}
                         </button>
                       </div>
                     </div>
                     <button type='button' disabled className='qbl-btn qbl-soon'>
-                      {_('[♪] Audiobook · soon')}
+                      <Ico>[♪]</Ico> {_('Audiobook · soon')}
                     </button>
                   </aside>
                 )}
@@ -501,7 +506,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
                       className='qbl-btn qbl-primary self-start'
                       onClick={() => onOpenBook(book)}
                     >
-                      {_('[►] Continue · {{pct}}%', { pct: progressOf(book) })}
+                      <Ico>[►]</Ico> {_('Continue · {{pct}}%', { pct: progressOf(book) })}
                     </button>
                   </div>
                 ))}

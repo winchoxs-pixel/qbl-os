@@ -174,6 +174,23 @@ const fixedTheme = (name: string, label: string, palette: Palette, scheme: Color
 export const QBL_PHOSPHOR_THEMES = ['qbl-verde', 'qbl-ambar', 'qbl-hielo'];
 
 export const qblThemes: Theme[] = [
+  // Clay: a very light, airy skin for everyone (cream, sand and terracotta).
+  fixedTheme(
+    'qbl-claro',
+    _('Clay'),
+    {
+      'base-100': '#f5f0e3',
+      'base-200': '#ece5d4',
+      'base-300': '#d8d0bc',
+      'base-content': '#221c17',
+      neutral: '#e2d9c3',
+      'neutral-content': '#6e5b49',
+      primary: '#a9522b',
+      secondary: '#7a4a22',
+      accent: '#d4895a',
+    },
+    'light',
+  ),
   fixedTheme(
     'qbl-verde',
     _('Green Phosphor'),
@@ -310,9 +327,9 @@ export const themes: Theme[] = [
   ...qblThemes,
 ];
 
-// The theme until one is picked: QBL-OS starts in Green Phosphor, and in
-// Contrast on e-ink devices.
-export const QBL_DEFAULT_THEME_COLOR = 'qbl-verde';
+// The theme until one is picked: QBL-OS starts in the light Clay skin, and
+// in Contrast on e-ink devices. The retro skins stay one tap away.
+export const QBL_DEFAULT_THEME_COLOR = 'qbl-claro';
 export const getDefaultThemeColor = () =>
   typeof window !== 'undefined' && window.__READEST_IS_EINK ? 'contrast' : QBL_DEFAULT_THEME_COLOR;
 
