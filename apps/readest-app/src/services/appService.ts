@@ -626,6 +626,11 @@ export abstract class BaseAppService implements AppService {
     return BookSvc.exportBook(this.fs, book, this);
   }
 
+  async openBookFile(book: Book) {
+    const { file, filename, mimeType } = await BookSvc.openBookExport(this.fs, book);
+    return { file: file as File | Blob, filename, mimeType };
+  }
+
   async refreshBookMetadata(book: Book): Promise<boolean> {
     return BookSvc.refreshBookMetadata(this.fs, book);
   }

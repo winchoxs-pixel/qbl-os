@@ -278,6 +278,7 @@ export interface AppService {
   deleteReplicaBundle(kind: string, replicaId: string, filenames: string[]): Promise<void>;
   downloadBookCovers(books: Book[], redownload?: boolean): Promise<void>;
   exportBook(book: Book): Promise<boolean>;
+  openBookFile(book: Book): Promise<{ file: File | Blob; filename: string; mimeType: string }>;
   isBookAvailable(book: Book): Promise<boolean>;
   getBookFileSize(book: Book): Promise<number | null>;
   loadBookConfig(book: Book, settings: SystemSettings): Promise<BookConfig>;

@@ -133,6 +133,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang='en'
+      // QBL-OS carries its own translations and switches language on load. The
+      // first HTML is English, so a browser that offers to translate would lay
+      // a machine translation over the Spanish app and freeze its numbers.
+      translate='no'
       suppressHydrationWarning
       className={`${vt323.variable} ${
         process.env['NEXT_PUBLIC_APP_PLATFORM'] === 'tauri' ? 'edge-to-edge' : ''

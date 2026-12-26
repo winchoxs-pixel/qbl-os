@@ -6,7 +6,7 @@ const shouldInjectRuntimeConfig = process.env['NEXT_PUBLIC_APP_PLATFORM'] === 'w
 
 export default function Document() {
   return (
-    <Html lang='en'>
+    <Html lang='en' translate='no'>
       <Head />
       <body>
         {/* beforeInteractive must live in _document (not _app) to guarantee the

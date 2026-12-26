@@ -13,9 +13,23 @@ vi.mock('@/hooks/useTranslation', () => ({
 }));
 
 const exportBook = vi.fn(async () => true);
-vi.mock('@/context/EnvContext', () => ({
-  useEnv: () => ({ envConfig: {}, appService: { exportBook } }),
+const openBookFile = vi.fn(async () => ({
+  file: new Blob(['book'], { type: 'application/epub+zip' }),
+  filename: 'Beta.epub',
+  mimeType: 'application/epub+zip',
 }));
+vi.mock('@/context/EnvContext', () => ({
+  useEnv: () => ({ envConfig: {}, appService: { exportBook, openBookFile } }),
+}));
+
+const mailStatus = (enabled: boolean) =>
+  vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async (_url, init) =>
+      init?.method === 'POST'
+        ? new Response(JSON.stringify({ ok: true }))
+        : new Response(JSON.stringify({ enabled, from: enabled ? 'libros@example.com' : null })),
+    );
 
 vi.mock('@/store/settingsStore', () => ({
   useSettingsStore: () => ({ settings: { globalViewSettings: { scrolled: false } } }),
@@ -63,6 +77,8 @@ const props = () => ({
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.restoreAllMocks();
+  localStorage.clear();
 });
 
 describe('QblConsole', () => {
@@ -103,6 +119,7 @@ describe('QblConsole', () => {
     expect(p.onImport).toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: /^002/ }));
     expect(p.onOpenBook).toHaveBeenCalledWith(books[1]);
+    mailStatus(false);
     fireEvent.click(screen.getByRole('button', { name: /^003/ }));
     const dialog = screen.getByRole('dialog', { name: 'Download or send' });
     fireEvent.click(within(dialog).getByRole('button', { name: '[↓] Download to this computer' }));
@@ -110,19 +127,52 @@ describe('QblConsole', () => {
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
-  it('sends to Kindle through Amazon: downloads the book and opens Send to Kindle', async () => {
+  it("without mail set up, sends to Kindle through Amazon's page", async () => {
+    mailStatus(false);
     const open = vi.spyOn(window, 'open').mockReturnValue({} as Window);
     render(<QblConsole {...props()} />);
-    fireEvent.click(screen.getByRole('button', { name: '[↑] Send to Kindle' }));
+    fireEvent.click(screen.getByRole('button', { name: '[↑] Send to a reader' }));
     const dialog = screen.getByRole('dialog', { name: 'Download or send' });
-    fireEvent.click(within(dialog).getByRole('button', { name: '[↑] Send to Kindle' }));
+    fireEvent.click(
+      await within(dialog).findByRole('button', { name: '[↑] Download and open Send to Kindle' }),
+    );
     await vi.waitFor(() => expect(exportBook).toHaveBeenCalledWith(books[1]));
     expect(open).toHaveBeenCalledWith(
       'https://www.amazon.com/sendtokindle',
       '_blank',
       'noopener,noreferrer',
     );
-    open.mockRestore();
+  });
+
+  it('with mail set up, mails the book to the Kindle address and keeps it in this browser', async () => {
+    const fetch = mailStatus(true);
+    render(<QblConsole {...props()} />);
+    fireEvent.click(screen.getByRole('button', { name: '[↑] Send to a reader' }));
+    const dialog = screen.getByRole('dialog', { name: 'Download or send' });
+    const input = await within(dialog).findByLabelText('Your Kindle address');
+    const send = within(dialog).getByRole('button', { name: '[↑] Send to my Kindle' });
+    fireEvent.change(input, { target: { value: 'someone@gmail.com' } });
+    expect((send as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(input, { target: { value: 'lector_1@kindle.com' } });
+    fireEvent.click(send);
+    await within(dialog).findByText('Sent. It shows up on your reader in a few minutes.');
+    const post = fetch.mock.calls.find(([, init]) => init?.method === 'POST')!;
+    expect((post[1]!.headers as Record<string, string>)['x-qbl-to']).toBe(
+      encodeURIComponent('lector_1@kindle.com'),
+    );
+    expect(JSON.parse(localStorage.getItem('qblReaderAddresses')!)).toEqual({
+      kindle: 'lector_1@kindle.com',
+    });
+  });
+
+  it('tells Kobo readers to download, since Kobo takes no mail', async () => {
+    mailStatus(true);
+    render(<QblConsole {...props()} />);
+    fireEvent.click(screen.getByRole('button', { name: /^003/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Download or send' });
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Kobo' }));
+    expect(within(dialog).getByText(/Kobo does not take books by mail/)).toBeTruthy();
+    expect(within(dialog).queryByLabelText('Your Kindle address')).toBeNull();
   });
 
   it('opens the last book being read from the reader tab', () => {

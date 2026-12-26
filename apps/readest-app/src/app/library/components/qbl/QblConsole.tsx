@@ -13,6 +13,17 @@ import { QBL_APP_NAME, QBL_SEND_TO_KINDLE_URL } from '@/services/qbl';
 import { getQblCrtEffects, setQblCrtEffects } from '@/utils/qblCrt';
 import { eventDispatcher } from '@/utils/event';
 import { Book, BookNote } from '@/types/book';
+import type { AppService } from '@/types/system';
+import {
+  QblMailStatus,
+  QblReader,
+  QblSendResult,
+  getQblMailStatus,
+  getReaderAddresses,
+  readerAddressFits,
+  saveReaderAddress,
+  sendBookByMail,
+} from '@/services/qblSend';
 
 /**
  * QBL-OS console: the library as a retro terminal, from the QBL-OS design.
@@ -60,20 +71,80 @@ interface SavedPassage {
   note: BookNote;
 }
 
+const READERS: { key: QblReader; label: string }[] = [
+  { key: 'kindle', label: 'Kindle' },
+  { key: 'pocketbook', label: 'PocketBook' },
+  { key: 'kobo', label: 'Kobo' },
+  { key: 'other', label: '' },
+];
+const LAST_READER_KEY = 'qblLastReader';
+
 interface SendDialogProps {
   book: Book;
+  appService: Pick<AppService, 'openBookFile'> | null;
   onDownload: () => void;
-  onKindle: () => void;
   onClose: () => void;
 }
 
-const SendDialog: React.FC<SendDialogProps> = ({ book, onDownload, onKindle, onClose }) => {
+const SendDialog: React.FC<SendDialogProps> = ({ book, appService, onDownload, onClose }) => {
   const _ = useTranslation();
+  const [reader, setReader] = useState<QblReader>(
+    () => (localStorage.getItem(LAST_READER_KEY) as QblReader | null) ?? 'kindle',
+  );
+  const [mail, setMail] = useState<QblMailStatus | null>(null);
+  const [address, setAddress] = useState('');
+  const [sending, setSending] = useState(false);
+  const [result, setResult] = useState<QblSendResult | null>(null);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void getQblMailStatus().then((status) => !cancelled && setMail(status));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem(LAST_READER_KEY, reader);
+    setAddress(getReaderAddresses()[reader] ?? '');
+    setResult(null);
+  }, [reader]);
+
+  const byMail = reader === 'kindle' || reader === 'pocketbook';
+  const canMail = byMail && !!mail?.enabled;
+  const addressOk = readerAddressFits(reader, address);
+  const from = mail?.from ?? '';
+
+  const send = async () => {
+    if (!appService || !addressOk) return;
+    setSending(true);
+    setResult(null);
+    saveReaderAddress(reader, address);
+    setResult(await sendBookByMail(appService, book, address).catch(() => 'failed' as const));
+    setSending(false);
+  };
+
+  const openKindlePage = () => {
+    window.open(QBL_SEND_TO_KINDLE_URL, '_blank', 'noopener,noreferrer');
+    onDownload();
+  };
+
+  const resultText: Record<QblSendResult, string> = {
+    sent: _('Sent. It shows up on your reader in a few minutes.'),
+    'too-large': _('This book is over 4 MB, too big to send by mail. Download it instead.'),
+    format: _('This format cannot be sent by mail. Download it instead.'),
+    recipient: _('That address is not a Kindle or PocketBook address.'),
+    'too-many': _('Too many sends in a short time. Try again in an hour.'),
+    'not-configured': _('Sending by mail is not set up yet. Download the book instead.'),
+    failed: _('The book could not be sent. Try again, or download it.'),
+  };
+
   return (
     <div className='qbl-dialog-backdrop' onClick={onClose} role='presentation'>
       <div
@@ -85,17 +156,111 @@ const SendDialog: React.FC<SendDialogProps> = ({ book, onDownload, onKindle, onC
       >
         <h2 className='qbl-head m-0 text-3xl font-normal'>{_('Download or send')}</h2>
         <p className='m-0 text-sm font-semibold'>{book.title}</p>
-        <button type='button' className='qbl-btn qbl-primary' onClick={onDownload}>
+
+        <div role='radiogroup' aria-label={_('Your reader')} className='flex flex-wrap gap-2'>
+          {READERS.map(({ key, label }) => (
+            <button
+              key={key}
+              type='button'
+              role='radio'
+              aria-checked={reader === key}
+              className={clsx('qbl-chip', reader === key && 'qbl-on')}
+              onClick={() => setReader(key)}
+            >
+              {label || _('Other or phone')}
+            </button>
+          ))}
+        </div>
+
+        {canMail && (
+          <>
+            <label className='flex flex-col gap-1 text-sm'>
+              <span className='font-semibold'>
+                {reader === 'kindle' ? _('Your Kindle address') : _('Your PocketBook address')}
+              </span>
+              <input
+                type='email'
+                className='qbl-search'
+                autoComplete='off'
+                placeholder={reader === 'kindle' ? 'nombre@kindle.com' : 'nombre@pbsync.com'}
+                value={address}
+                onChange={(event) => setAddress(event.target.value)}
+              />
+            </label>
+            <p className='text-neutral-content m-0 text-xs'>
+              {reader === 'kindle'
+                ? _(
+                    'First, add {{from}} to your approved senders on Amazon: Content and Devices, Preferences, Personal Document Settings.',
+                    { from },
+                  )
+                : _('The first time, PocketBook may ask you to approve {{from}} as a sender.', {
+                    from,
+                  })}
+            </p>
+            <button
+              type='button'
+              className='qbl-btn qbl-primary'
+              disabled={!addressOk || sending}
+              onClick={send}
+            >
+              <Ico>[↑]</Ico>{' '}
+              {sending
+                ? _('Sending…')
+                : reader === 'kindle'
+                  ? _('Send to my Kindle')
+                  : _('Send to my PocketBook')}
+            </button>
+            {result && (
+              <p role='status' className='m-0 text-sm font-semibold'>
+                {resultText[result]}
+              </p>
+            )}
+            <p className='text-neutral-content m-0 text-xs'>
+              {_('Your address is kept only in this browser.')}
+            </p>
+          </>
+        )}
+
+        {reader === 'kindle' && mail && !mail.enabled && (
+          <>
+            <p className='m-0 text-sm'>
+              {_(
+                "Download the book and drop it on Amazon's Send to Kindle page, which opens beside it.",
+              )}
+            </p>
+            <button type='button' className='qbl-btn qbl-primary' onClick={openKindlePage}>
+              <Ico>[↑]</Ico> {_('Download and open Send to Kindle')}
+            </button>
+          </>
+        )}
+        {reader === 'pocketbook' && mail && !mail.enabled && (
+          <p className='m-0 text-sm'>
+            {_('Download the book and mail it from your own mail to your @pbsync.com address.')}
+          </p>
+        )}
+        {reader === 'kobo' && (
+          <p className='m-0 text-sm'>
+            {_(
+              'Kobo does not take books by mail. Download the EPUB and copy it to the Kobo with a USB cable, or put it in your Dropbox or Google Drive and open it from the Kobo, on models that have them.',
+            )}
+          </p>
+        )}
+        {reader === 'other' && (
+          <p className='m-0 text-sm'>
+            {_('Boox, Apple Books, phones and most readers open the downloaded EPUB.')}
+          </p>
+        )}
+
+        <button
+          type='button'
+          className={clsx(
+            'qbl-btn',
+            (!byMail || (mail && !mail.enabled && reader !== 'kindle')) && 'qbl-primary',
+          )}
+          onClick={onDownload}
+        >
           <Ico>[↓]</Ico> {_('Download to this computer')}
         </button>
-        <button type='button' className='qbl-btn' onClick={onKindle}>
-          <Ico>[↑]</Ico> {_('Send to Kindle')}
-        </button>
-        <p className='text-neutral-content m-0 text-xs'>
-          {_(
-            "Send to Kindle downloads the book and opens Amazon's Send to Kindle page: drop the file there and it reaches your Kindle.",
-          )}
-        </p>
         <button type='button' className='qbl-chip self-end' onClick={onClose}>
           {_('Close')}
         </button>
@@ -208,24 +373,6 @@ const QblConsole: React.FC<QblConsoleProps> = ({
     return !!ok;
   };
 
-  // Today Kindle gets the book through Amazon's own Send to Kindle page: the
-  // file is downloaded and that page opens beside it. When QBL-OS has its own
-  // mail service, this is where it sends the file to the reader's Kindle
-  // address instead.
-  const sendToKindle = async (book: Book) => {
-    const kindlePage = window.open(QBL_SEND_TO_KINDLE_URL, '_blank', 'noopener,noreferrer');
-    await downloadBook(book);
-    if (!kindlePage) {
-      eventDispatcher.dispatch('toast', {
-        type: 'info',
-        message: _('Open {{url}} and drop the book there.', {
-          url: QBL_SEND_TO_KINDLE_URL.replace('https://', ''),
-        }),
-      });
-    }
-    setSendFor(null);
-  };
-
   const openReaderTab = () => {
     if (lastRead) onOpenBook(lastRead);
     else
@@ -265,7 +412,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
       num: '003',
       icon: '(↓)',
       label: _('Download or send'),
-      note: _('to your computer or your Kindle'),
+      note: _('to your computer, Kindle or other reader'),
       onClick: () => selected && setSendFor(selected),
       disabled: !selected,
     },
@@ -504,7 +651,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
                           className='qbl-btn flex-1'
                           onClick={() => setSendFor(selected)}
                         >
-                          <Ico>[↑]</Ico> {_('Send to Kindle')}
+                          <Ico>[↑]</Ico> {_('Send to a reader')}
                         </button>
                       </div>
                       <button
@@ -594,10 +741,10 @@ const QblConsole: React.FC<QblConsoleProps> = ({
       {sendFor && (
         <SendDialog
           book={sendFor}
+          appService={appService}
           onDownload={async () => {
             if (await downloadBook(sendFor)) setSendFor(null);
           }}
-          onKindle={() => sendToKindle(sendFor)}
           onClose={() => setSendFor(null)}
         />
       )}
