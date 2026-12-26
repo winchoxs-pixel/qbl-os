@@ -207,7 +207,9 @@ let appThemeColorKey: keyof Palette = 'base-100';
 const applyDataTheme = (themeColor: string, isDarkMode: boolean) => {
   const colorScheme = isDarkMode ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', `${themeColor}-${colorScheme}`);
-  document.documentElement.style.setProperty('color-scheme', colorScheme);
+  // A QBL-OS skin keeps its own scheme in either mode (scrollbars, form controls).
+  const fixedScheme = themes.find((theme) => theme.name === themeColor)?.scheme;
+  document.documentElement.style.setProperty('color-scheme', fixedScheme ?? colorScheme);
 };
 
 /**

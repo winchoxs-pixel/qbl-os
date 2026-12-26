@@ -7,7 +7,7 @@ import type { CustomTheme } from '@/styles/themes';
 
 const paper: CustomTheme = {
   name: 'a1b2c3',
-  label: 'Paper',
+  label: 'Parchment',
   colors: {
     light: { bg: '#f4ecd8', fg: '#3b3024', primary: '#8a5a2b' },
     dark: { bg: '#1e1b16', fg: '#d8cbb0', primary: '#c08a4a' },
@@ -59,15 +59,15 @@ describe('footer Color panel custom themes (#7481)', () => {
   it('lists custom themes after the built-in ones and selects them', () => {
     renderPanel();
     const labels = screen.getAllByRole('button').map((b) => b.textContent);
-    expect(labels.indexOf('Paper')).toBeGreaterThan(labels.indexOf('Default'));
+    expect(labels.indexOf('Parchment')).toBeGreaterThan(labels.indexOf('Default'));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Paper' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Parchment' }));
     expect(theme.setThemeColor).toHaveBeenCalledWith('a1b2c3');
   });
 
   it('paints a custom theme in its own colors', () => {
     renderPanel();
-    expect(screen.getByRole('button', { name: 'Paper' }).style.backgroundColor).toBe('#f4ecd8');
+    expect(screen.getByRole('button', { name: 'Parchment' }).style.backgroundColor).toBe('#f4ecd8');
   });
 
   it('shows the selected custom theme on the dark-mode button', () => {

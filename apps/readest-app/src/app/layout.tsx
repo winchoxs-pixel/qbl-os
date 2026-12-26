@@ -7,30 +7,27 @@ import Providers from '@/components/Providers';
 
 import '../styles/globals.css';
 
-const url = 'https://web.readest.com/';
-// What search results show for web.readest.com, so it names what people search
-// for. The installed apps set their own window titles, and the reader replaces
-// this with the book's title.
-const title = 'Readest Web — Free Online EPUB Reader';
+// QBL-OS is served from Qué buen libro's own address; a deploy can set another.
+const url = process.env['NEXT_PUBLIC_QBL_SITE_URL'] || 'https://biblioteca.quebuenlibro.com/';
+const title = 'QBL-OS · Biblioteca y lector de Qué buen libro';
 const description =
-  'Read EPUB, PDF and other ebooks in your browser with Readest: free, no install, ' +
-  'with highlights, notes and read aloud. Syncs with the Readest apps.';
-const previewImage = 'https://cdn.readest.com/images/open_graph_preview_read_now.png';
+  'Guarda, ordena y lee tus libros EPUB y PDF en el navegador, gratis y sin instalar nada. ' +
+  'QBL-OS es software libre basado en Readest.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(url),
   title: {
     default: title,
-    template: '%s | Readest',
+    template: '%s | QBL-OS',
   },
   description,
   generator: 'Next.js',
   manifest: '/manifest.json',
-  keywords: ['epub', 'pdf', 'ebook', 'reader', 'readest', 'pwa'],
+  keywords: ['epub', 'pdf', 'libros', 'lector', 'biblioteca', 'qbl-os', 'pwa'],
   authors: [
     {
-      name: 'readest',
-      url: 'https://github.com/readest/readest',
+      name: 'Qué buen libro',
+      url: 'https://github.com/winchoxs-pixel/qbl-os',
     },
   ],
   icons: {
@@ -39,7 +36,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    title: 'Readest',
+    title: 'QBL-OS',
     statusBarStyle: 'default',
   },
   openGraph: {
@@ -47,18 +44,14 @@ export const metadata: Metadata = {
     url,
     title,
     description,
-    images: [previewImage],
   },
   twitter: {
-    card: 'summary_large_image',
+    card: 'summary',
     title,
     description,
-    images: [previewImage],
   },
   other: {
     'apple-mobile-web-app-capable': 'yes',
-    'twitter:domain': 'web.readest.com',
-    'twitter:url': url,
   },
 };
 

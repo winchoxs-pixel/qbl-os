@@ -3421,5 +3421,12 @@
   "Skips chapters already searched": "Omite los capítulos ya analizados",
   "Reading Voice": "Voz de lectura",
   "Change Speaker": "Cambiar quién habla",
-  "Installing…": "Instalando…"
+  "Installing…": "Instalando…",
+  "Source code": "Código fuente",
+  "About QBL-OS": "Acerca de QBL-OS",
+  "{{app}} is free software based on {{upstream}}.": "{{app}} es software libre basado en {{upstream}}.",
+  "Scanlines and Glow": "Líneas de pantalla y brillo",
+  "Green Phosphor": "Fósforo verde",
+  "Amber Phosphor": "Fósforo ámbar",
+  "Ice Phosphor": "Fósforo hielo"
 }

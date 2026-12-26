@@ -38,7 +38,7 @@ afterEach(() => {
 });
 
 describe('LibraryEmptyState', () => {
-  it('renders title, desktop description, and both CTAs when logged out on desktop', () => {
+  it('renders title, desktop description, and the import CTA when logged out on desktop', () => {
     useEnvMock.mockReturnValue({ appService: { isMobile: false } });
     useAuthMock.mockReturnValue({ user: null });
     render(<LibraryEmptyState onImport={vi.fn()} />);
@@ -46,7 +46,18 @@ describe('LibraryEmptyState', () => {
     expect(screen.getByRole('heading', { name: 'Start your library' })).toBeTruthy();
     expect(screen.getByText(/drop a book anywhere on this window/i)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Import Books' })).toBeTruthy();
+    // QBL-OS has no Readest accounts unless a build turns them on.
+    expect(screen.queryByRole('button', { name: 'Sign in to sync your library' })).toBeNull();
+  });
+
+  it('offers sign-in when a build turns accounts on', () => {
+    vi.stubEnv('NEXT_PUBLIC_QBL_ENABLE_ACCOUNTS', 'true');
+    useEnvMock.mockReturnValue({ appService: { isMobile: false } });
+    useAuthMock.mockReturnValue({ user: null });
+    render(<LibraryEmptyState onImport={vi.fn()} />);
+
     expect(screen.getByRole('button', { name: 'Sign in to sync your library' })).toBeTruthy();
+    vi.unstubAllEnvs();
   });
 
   it('renders mobile description (no drag-drop language) when appService.isMobile', () => {

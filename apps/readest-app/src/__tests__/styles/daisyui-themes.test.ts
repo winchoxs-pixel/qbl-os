@@ -22,11 +22,12 @@ describe('daisyui-themes plugin', () => {
   it('emits a light and a dark block for each built-in theme', () => {
     const base = collect();
     for (const theme of themes) {
+      // QBL-OS skins keep their own scheme in both modes.
       expect(base[`[data-theme="${theme.name}-light"]`]).toEqual(
-        themeVariables(theme.colors.light, 'light'),
+        themeVariables(theme.colors.light, theme.scheme ?? 'light'),
       );
       expect(base[`[data-theme="${theme.name}-dark"]`]).toEqual(
-        themeVariables(theme.colors.dark, 'dark'),
+        themeVariables(theme.colors.dark, theme.scheme ?? 'dark'),
       );
     }
     expect(Object.keys(base)).toHaveLength(themes.length * 2);

@@ -126,7 +126,7 @@ describe('AboutWindow version label', () => {
     fireEvent.click(label);
 
     await waitFor(() => expect(mockWriteTextToClipboard).toHaveBeenCalledTimes(1));
-    expect(mockWriteTextToClipboard).toHaveBeenCalledWith('Readest 0.11.20 (Chrome 148)');
+    expect(mockWriteTextToClipboard).toHaveBeenCalledWith('QBL-OS 0.11.20 (Chrome 148)');
   });
 
   it('upgrades the label with the native webview version when available', async () => {
@@ -139,7 +139,7 @@ describe('AboutWindow version label', () => {
 
     await waitFor(() => expect(mockWriteTextToClipboard).toHaveBeenCalledTimes(1));
     expect(mockWriteTextToClipboard).toHaveBeenCalledWith(
-      'Readest 0.11.20 (WebView2 152.0.4191.66)',
+      'QBL-OS 0.11.20 (WebView2 152.0.4191.66)',
     );
   });
 
@@ -152,7 +152,7 @@ describe('AboutWindow version label', () => {
     fireEvent.click(label);
 
     await waitFor(() => expect(mockWriteTextToClipboard).toHaveBeenCalledTimes(1));
-    expect(mockWriteTextToClipboard).toHaveBeenCalledWith('Readest 0.11.20 (Chrome 148)');
+    expect(mockWriteTextToClipboard).toHaveBeenCalledWith('QBL-OS 0.11.20 (Chrome 148)');
   });
 
   it('shows a toast confirming the copy', async () => {
@@ -271,6 +271,7 @@ describe('AboutWindow check update error auto-revert', () => {
   });
 });
 
+// QBL-OS is not in any app store, so the About dialog never links to one.
 describe('AboutWindow store rating link', () => {
   afterEach(() => {
     cleanup();
@@ -278,39 +279,10 @@ describe('AboutWindow store rating link', () => {
   });
 
   it.each([
-    [
-      'Google Play on Android',
-      { isAndroidApp: true, distChannel: 'playstore' },
-      'Rate Readest on Google Play',
-      'https://play.google.com/store/apps/details?id=com.bilingify.readest',
-    ],
-    [
-      'the App Store on iOS',
-      { isIOSApp: true, distChannel: 'appstore' },
-      'Rate Readest on the App Store',
-      'https://apps.apple.com/app/id6738622779?action=write-review',
-    ],
-    [
-      // An https link opens the browser on macOS, where no review can be written.
-      'the App Store on macOS',
-      { isMacOSApp: true, distChannel: 'appstore' },
-      'Rate Readest on the App Store',
-      'macappstore://apps.apple.com/app/id6738622779?action=write-review',
-    ],
-  ])('opens %s', async (_store, appService, name, href) => {
-    mockEnv.appService = appService;
-    await openDialog();
-
-    expect(screen.getByRole('link', { name }).getAttribute('href')).toBe(href);
-  });
-
-  it.each([
-    ['Android APK', { isAndroidApp: true, distChannel: 'readest' }],
-    ['macOS DMG', { isMacOSApp: true, distChannel: 'readest' }],
-    ['sideloaded iOS', { isIOSApp: true, distChannel: 'readest' }],
-    ['Windows', { isWindowsApp: true, distChannel: 'readest' }],
+    ['Google Play on Android', { isAndroidApp: true, distChannel: 'playstore' }],
+    ['the App Store on iOS', { isIOSApp: true, distChannel: 'appstore' }],
     ['web', { distChannel: 'readest' }],
-  ])('is absent outside the stores: %s', async (_build, appService) => {
+  ])('is absent: %s', async (_build, appService) => {
     mockEnv.appService = appService;
     await openDialog();
 
