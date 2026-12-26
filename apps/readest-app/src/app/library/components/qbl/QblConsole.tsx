@@ -8,7 +8,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useThemeStore } from '@/store/themeStore';
 import { saveSysSettings } from '@/helpers/settings';
-import { qblThemes } from '@/styles/themes';
+import { QBL_PHOSPHOR_THEMES, qblThemes } from '@/styles/themes';
 import { QBL_APP_NAME } from '@/services/qbl';
 import { getQblCrtEffects, setQblCrtEffects } from '@/utils/qblCrt';
 import { eventDispatcher } from '@/utils/event';
@@ -573,17 +573,19 @@ const QblConsole: React.FC<QblConsoleProps> = ({
           <button type='button' className='qbl-chip' onClick={onClassicView}>
             {_('Classic view')}
           </button>
-          <button
-            type='button'
-            aria-pressed={crtEffects}
-            className={clsx('qbl-chip', crtEffects && 'qbl-on')}
-            onClick={() => {
-              setQblCrtEffects(!crtEffects);
-              setCrtEffects(!crtEffects);
-            }}
-          >
-            {_('CRT')}
-          </button>
+          {QBL_PHOSPHOR_THEMES.includes(currentSkin) && (
+            <button
+              type='button'
+              aria-pressed={crtEffects}
+              className={clsx('qbl-chip', crtEffects && 'qbl-on')}
+              onClick={() => {
+                setQblCrtEffects(!crtEffects);
+                setCrtEffects(!crtEffects);
+              }}
+            >
+              {_('CRT')}
+            </button>
+          )}
         </span>
       </footer>
     </div>
