@@ -174,20 +174,21 @@ const fixedTheme = (name: string, label: string, palette: Palette, scheme: Color
 export const QBL_PHOSPHOR_THEMES = ['qbl-verde', 'qbl-ambar', 'qbl-hielo'];
 
 export const qblThemes: Theme[] = [
-  // Clay: a very light, airy skin for everyone (cream, sand and terracotta).
+  // Clay: a very light, airy skin for everyone (orange, terracotta, rust, brown,
+  // cream yellow, cream, sand and taupe).
   fixedTheme(
     'qbl-claro',
     _('Clay'),
     {
-      'base-100': '#f5f0e3',
-      'base-200': '#ece5d4',
-      'base-300': '#d8d0bc',
-      'base-content': '#221c17',
-      neutral: '#e2d9c3',
-      'neutral-content': '#6e5b49',
-      primary: '#a9522b',
-      secondary: '#7a4a22',
-      accent: '#d4895a',
+      'base-100': '#f3efdf',
+      'base-200': '#e9e5d5',
+      'base-300': '#c0bcac',
+      'base-content': '#2c2c2c',
+      neutral: '#eed4a2',
+      'neutral-content': '#764c21',
+      primary: '#bc7145',
+      secondary: '#753212',
+      accent: '#da8d5d',
     },
     'light',
   ),

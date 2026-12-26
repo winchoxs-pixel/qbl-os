@@ -279,7 +279,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
               disabled={step.disabled}
               className='qbl-step'
             >
-              <span className='qbl-head text-5xl leading-[.9]'>{step.num}</span>
+              <span className='qbl-head qbl-num text-5xl leading-[.9]'>{step.num}</span>
               <span className='font-semibold'>
                 <Ico>{step.icon}</Ico> {step.label}
               </span>
@@ -368,7 +368,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
                         const isSelected = selected?.hash === book.hash;
                         return (
                           <tr key={book.hash} className={clsx(isSelected && 'qbl-on')}>
-                            <td className='opacity-80'>{index + 1}</td>
+                            <td className='qbl-num opacity-80'>{index + 1}</td>
                             <th scope='row'>
                               <button
                                 type='button'
@@ -390,7 +390,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
                                 <div className='qbl-bar'>
                                   <div style={{ width: `${pct}%` }} />
                                 </div>
-                                <span className='min-w-9 text-end text-xs'>{pct}%</span>
+                                <span className='qbl-num min-w-9 text-end text-xs'>{pct}%</span>
                               </div>
                             </td>
                           </tr>
@@ -422,7 +422,8 @@ const QblConsole: React.FC<QblConsoleProps> = ({
                     <dl className='m-0 grid grid-cols-[96px_1fr] gap-x-2.5 gap-y-1.5 text-sm'>
                       <dt className='text-neutral-content'>{_('Status')}</dt>
                       <dd className='m-0'>
-                        {statusLabel(statusOf(selected))} · {progressOf(selected)}%
+                        {statusLabel(statusOf(selected))} ·{' '}
+                        <span className='qbl-num'>{progressOf(selected)}%</span>
                       </dd>
                       <dt className='text-neutral-content'>{_('Format')}</dt>
                       <dd className='m-0'>{selected.format}</dd>
@@ -546,7 +547,8 @@ const QblConsole: React.FC<QblConsoleProps> = ({
 
       <footer className='qbl-statusbar'>
         <span>
-          <span className='text-neutral-content'>{_('BOOKS')}</span> {library.length}
+          <span className='text-neutral-content'>{_('BOOKS')}</span>{' '}
+          <span className='qbl-num'>{library.length}</span>
         </span>
         <span className='min-w-0 truncate'>
           <span className='text-neutral-content'>{_('READING')}</span> {lastRead?.title ?? '—'}
