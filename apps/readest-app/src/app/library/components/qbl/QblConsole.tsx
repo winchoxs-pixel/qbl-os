@@ -9,7 +9,7 @@ import { useSettingsStore } from '@/store/settingsStore';
 import { useThemeStore } from '@/store/themeStore';
 import { saveSysSettings } from '@/helpers/settings';
 import { QBL_PHOSPHOR_THEMES, qblThemes } from '@/styles/themes';
-import { QBL_APP_NAME } from '@/services/qbl';
+import { QBL_APP_NAME, QBL_SEND_TO_KINDLE_URL } from '@/services/qbl';
 import { getQblCrtEffects, setQblCrtEffects } from '@/utils/qblCrt';
 import { eventDispatcher } from '@/utils/event';
 import { Book, BookNote } from '@/types/book';
@@ -60,6 +60,50 @@ interface SavedPassage {
   note: BookNote;
 }
 
+interface SendDialogProps {
+  book: Book;
+  onDownload: () => void;
+  onKindle: () => void;
+  onClose: () => void;
+}
+
+const SendDialog: React.FC<SendDialogProps> = ({ book, onDownload, onKindle, onClose }) => {
+  const _ = useTranslation();
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
+    <div className='qbl-dialog-backdrop' onClick={onClose} role='presentation'>
+      <div
+        role='dialog'
+        aria-modal='true'
+        aria-label={_('Download or send')}
+        className='qbl-box qbl-dialog'
+        onClick={(event) => event.stopPropagation()}
+      >
+        <h2 className='qbl-head m-0 text-3xl font-normal'>{_('Download or send')}</h2>
+        <p className='m-0 text-sm font-semibold'>{book.title}</p>
+        <button type='button' className='qbl-btn qbl-primary' onClick={onDownload}>
+          <Ico>[↓]</Ico> {_('Download to this computer')}
+        </button>
+        <button type='button' className='qbl-btn' onClick={onKindle}>
+          <Ico>[↑]</Ico> {_('Send to Kindle')}
+        </button>
+        <p className='text-neutral-content m-0 text-xs'>
+          {_(
+            "Send to Kindle downloads the book and opens Amazon's Send to Kindle page: drop the file there and it reaches your Kindle.",
+          )}
+        </p>
+        <button type='button' className='qbl-chip self-end' onClick={onClose}>
+          {_('Close')}
+        </button>
+      </div>
+    </div>
+  );
+};
+
 const QblConsole: React.FC<QblConsoleProps> = ({
   books,
   onImport,
@@ -79,6 +123,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
   const [selectedHash, setSelectedHash] = useState<string | null>(null);
   const [crtEffects, setCrtEffects] = useState(getQblCrtEffects);
   const [saved, setSaved] = useState<SavedPassage[] | null>(null);
+  const [sendFor, setSendFor] = useState<Book | null>(null);
   const sortRef = useRef<HTMLDivElement>(null);
   const tableRef = useRef<HTMLDivElement>(null);
 
@@ -154,14 +199,31 @@ const QblConsole: React.FC<QblConsoleProps> = ({
     onOpenBook(book);
   };
 
-  const sendBook = async (book: Book) => {
+  const downloadBook = async (book: Book) => {
     const ok = await appService?.exportBook(book).catch(() => false);
     eventDispatcher.dispatch('toast', {
       type: ok ? 'info' : 'error',
-      message: ok
-        ? _('The book file is ready to copy to your e-reader.')
-        : _('The book file could not be saved.'),
+      message: ok ? _('The book is in your downloads.') : _('The book file could not be saved.'),
     });
+    return !!ok;
+  };
+
+  // Today Kindle gets the book through Amazon's own Send to Kindle page: the
+  // file is downloaded and that page opens beside it. When QBL-OS has its own
+  // mail service, this is where it sends the file to the reader's Kindle
+  // address instead.
+  const sendToKindle = async (book: Book) => {
+    const kindlePage = window.open(QBL_SEND_TO_KINDLE_URL, '_blank', 'noopener,noreferrer');
+    await downloadBook(book);
+    if (!kindlePage) {
+      eventDispatcher.dispatch('toast', {
+        type: 'info',
+        message: _('Open {{url}} and drop the book there.', {
+          url: QBL_SEND_TO_KINDLE_URL.replace('https://', ''),
+        }),
+      });
+    }
+    setSendFor(null);
   };
 
   const openReaderTab = () => {
@@ -188,31 +250,11 @@ const QblConsole: React.FC<QblConsoleProps> = ({
       num: '001',
       icon: '(+)',
       label: _('Add'),
-      note: _('EPUB, PDF, MOBI, CBZ, TXT…'),
+      note: _('Drag a book here or pick one · EPUB, PDF, MOBI, CBZ, TXT…'),
       onClick: onImport,
     },
     {
       num: '002',
-      icon: '(⇅)',
-      label: _('Sort'),
-      note: _('by recent, title or author'),
-      onClick: () => {
-        setTab('books');
-        sortRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      },
-    },
-    {
-      num: '003',
-      icon: '(≡)',
-      label: _('Library'),
-      note: _('{{count}} books', { count: library.length }),
-      onClick: () => {
-        setTab('books');
-        tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      },
-    },
-    {
-      num: '004',
       icon: '(►)',
       label: _('Read'),
       note: selected ? selected.title : _('pick a book'),
@@ -220,11 +262,11 @@ const QblConsole: React.FC<QblConsoleProps> = ({
       disabled: !selected,
     },
     {
-      num: '005',
-      icon: '(↑)',
-      label: _('Send'),
-      note: _('save the file for your e-reader'),
-      onClick: () => selected && sendBook(selected),
+      num: '003',
+      icon: '(↓)',
+      label: _('Download or send'),
+      note: _('to your computer or your Kindle'),
+      onClick: () => selected && setSendFor(selected),
       disabled: !selected,
     },
   ];
@@ -453,22 +495,26 @@ const QblConsole: React.FC<QblConsoleProps> = ({
                         <button
                           type='button'
                           className='qbl-btn flex-1'
-                          onClick={() => sendBook(selected)}
+                          onClick={() => downloadBook(selected)}
                         >
-                          <Ico>[↑]</Ico> {_('Send')}
+                          <Ico>[↓]</Ico> {_('Download')}
                         </button>
                         <button
                           type='button'
                           className='qbl-btn flex-1'
-                          onClick={() => onShowDetails(selected)}
+                          onClick={() => setSendFor(selected)}
                         >
-                          <Ico>[i]</Ico> {_('Details')}
+                          <Ico>[↑]</Ico> {_('Send to Kindle')}
                         </button>
                       </div>
+                      <button
+                        type='button'
+                        className='qbl-btn qbl-quiet'
+                        onClick={() => onShowDetails(selected)}
+                      >
+                        <Ico>[i]</Ico> {_('Details')}
+                      </button>
                     </div>
-                    <button type='button' disabled className='qbl-btn qbl-soon'>
-                      <Ico>[♪]</Ico> {_('Audiobook · soon')}
-                    </button>
                   </aside>
                 )}
               </div>
@@ -544,6 +590,17 @@ const QblConsole: React.FC<QblConsoleProps> = ({
           </div>
         )}
       </main>
+
+      {sendFor && (
+        <SendDialog
+          book={sendFor}
+          onDownload={async () => {
+            if (await downloadBook(sendFor)) setSendFor(null);
+          }}
+          onKindle={() => sendToKindle(sendFor)}
+          onClose={() => setSendFor(null)}
+        />
+      )}
 
       <footer className='qbl-statusbar'>
         <span>

@@ -95,13 +95,34 @@ describe('QblConsole', () => {
     expect(saveSysSettings).toHaveBeenCalledWith({}, 'globalViewSettings', { scrolled: true });
   });
 
-  it('runs the numbered steps', async () => {
+  it('runs the three steps: add, read, download or send', async () => {
     const p = props();
     render(<QblConsole {...p} />);
+    expect(screen.getAllByRole('button', { name: /^00\d/ })).toHaveLength(3);
     fireEvent.click(screen.getByRole('button', { name: /^001/ }));
     expect(p.onImport).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: /^005/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^002/ }));
+    expect(p.onOpenBook).toHaveBeenCalledWith(books[1]);
+    fireEvent.click(screen.getByRole('button', { name: /^003/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Download or send' });
+    fireEvent.click(within(dialog).getByRole('button', { name: '[↓] Download to this computer' }));
     await vi.waitFor(() => expect(exportBook).toHaveBeenCalledWith(books[1]));
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('sends to Kindle through Amazon: downloads the book and opens Send to Kindle', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue({} as Window);
+    render(<QblConsole {...props()} />);
+    fireEvent.click(screen.getByRole('button', { name: '[↑] Send to Kindle' }));
+    const dialog = screen.getByRole('dialog', { name: 'Download or send' });
+    fireEvent.click(within(dialog).getByRole('button', { name: '[↑] Send to Kindle' }));
+    await vi.waitFor(() => expect(exportBook).toHaveBeenCalledWith(books[1]));
+    expect(open).toHaveBeenCalledWith(
+      'https://www.amazon.com/sendtokindle',
+      '_blank',
+      'noopener,noreferrer',
+    );
+    open.mockRestore();
   });
 
   it('opens the last book being read from the reader tab', () => {

@@ -14,3 +14,6 @@ export const QBL_UPSTREAM_URL = 'https://github.com/readest/readest';
  * NEXT_PUBLIC_QBL_ENABLE_ACCOUNTS=true. Books and progress stay in the browser.
  */
 export const isQblAccountsEnabled = () => process.env['NEXT_PUBLIC_QBL_ENABLE_ACCOUNTS'] === 'true';
+
+// Amazon's page for sending a file to a Kindle from the browser.
+export const QBL_SEND_TO_KINDLE_URL = 'https://www.amazon.com/sendtokindle';

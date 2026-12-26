@@ -2128,12 +2128,6 @@
   font-weight: 600;
   text-shadow: none;
 }
-.qbl-btn.qbl-soon {
-  border-style: dashed;
-  border-color: var(--color-neutral-content);
-  color: var(--color-neutral-content);
-  cursor: default;
-}
 .qbl-table {
   width: 100%;
   border-collapse: separate;
@@ -2237,6 +2231,30 @@
   .qbl-statusbar {
     padding-inline: 28px;
   }
+}
+
+.qbl-btn.qbl-quiet {
+  border-color: transparent;
+  background: transparent;
+}
+.qbl-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 0.45);
+}
+.qbl-dialog {
+  display: flex;
+  width: 100%;
+  max-width: 420px;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  background: var(--color-base-100);
 }
 
 /* Clay (qbl-claro): the console without the terminal. A sans-serif face,
@@ -2409,8 +2427,16 @@
 :root[data-theme^='qbl-claro-'] .qbl-btn.qbl-primary:hover {
   filter: brightness(1.04);
 }
-:root[data-theme^='qbl-claro-'] .qbl-btn.qbl-soon {
+:root[data-theme^='qbl-claro-'] .qbl-btn.qbl-quiet {
   background: transparent;
+}
+:root[data-theme^='qbl-claro-'] .qbl-dialog-backdrop {
+  background: rgb(44 44 44 / 0.35);
+  backdrop-filter: blur(2px);
+}
+:root[data-theme^='qbl-claro-'] .qbl-dialog {
+  background: var(--qbl-cream);
+  box-shadow: 0 24px 48px -20px rgb(44 44 44 / 0.45);
 }
 :root[data-theme^='qbl-claro-'] .qbl-table th,
 :root[data-theme^='qbl-claro-'] .qbl-table td {
