@@ -126,6 +126,11 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ onPullLibrary, setIsDropdow
     setIsDropdownOpen?.(false);
   };
 
+  const openQblConsole = () => {
+    router.push('/library');
+    setIsDropdownOpen?.(false);
+  };
+
   // AGPL: QBL-OS offers its own source code to everyone who uses it.
   const openSourceCode = () => {
     window.open(QBL_SOURCE_URL, '_blank', 'noopener');
@@ -511,6 +516,9 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ onPullLibrary, setIsDropdow
       <hr aria-hidden='true' className='border-base-200 my-1' />
       {isQblAccountsEnabled() && user && userProfilePlan === 'free' && (
         <MenuItem label={_('Upgrade to Readest Premium')} onClick={handleUpgrade} />
+      )}
+      {typeof window !== 'undefined' && window.location.search.includes('vista=clasica') && (
+        <MenuItem label={_('QBL-OS console')} onClick={openQblConsole} />
       )}
       <MenuItem label={_('Source code')} Icon={PiCode} onClick={openSourceCode} />
       <MenuItem label={_('About QBL-OS')} onClick={showAboutReadest} />

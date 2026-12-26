@@ -1,6 +1,7 @@
 import * as React from 'react';
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
+import { VT323 } from 'next/font/google';
 import { ViewTransitions } from '@/components/ViewTransitions';
 import { EnvProvider } from '@/context/EnvContext';
 import Providers from '@/components/Providers';
@@ -13,6 +14,9 @@ const title = 'QBL-OS · Biblioteca y lector de Qué buen libro';
 const description =
   'Guarda, ordena y lee tus libros EPUB y PDF en el navegador, gratis y sin instalar nada. ' +
   'QBL-OS es software libre basado en Readest.';
+
+// The pixel display face of the QBL-OS console, served with the app (SIL OFL).
+const vt323 = VT323({ weight: '400', subsets: ['latin'], variable: '--font-vt323' });
 
 export const metadata: Metadata = {
   metadataBase: new URL(url),
@@ -130,7 +134,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang='en'
       suppressHydrationWarning
-      className={process.env['NEXT_PUBLIC_APP_PLATFORM'] === 'tauri' ? 'edge-to-edge' : ''}
+      className={`${vt323.variable} ${
+        process.env['NEXT_PUBLIC_APP_PLATFORM'] === 'tauri' ? 'edge-to-edge' : ''
+      }`}
     >
       <head>
         {shouldInjectRuntimeConfig ? (
