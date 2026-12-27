@@ -52,6 +52,16 @@ const QblReaderPeek: React.FC<{
   }, [narrow]);
 
   // Down the book: out of the way. Back up: in view again.
+  // The book's view comes a moment after this bar; wait for it.
+  const [hasView, setHasView] = useState(false);
+  useEffect(() => {
+    if (hasView || !narrow) return;
+    const timer = setInterval(() => {
+      if (getView(bookKey)) setHasView(true);
+    }, 300);
+    return () => clearInterval(timer);
+  }, [bookKey, getView, hasView, narrow]);
+
   useEffect(() => {
     const view = getView(bookKey);
     if (!view || !narrow) return;
@@ -67,7 +77,7 @@ const QblReaderPeek: React.FC<{
     };
     view.addEventListener('relocate', onRelocate);
     return () => view.removeEventListener('relocate', onRelocate);
-  }, [bookKey, getView, getViewSettings, narrow]);
+  }, [bookKey, getView, getViewSettings, narrow, hasView]);
 
   const closeHint = () => {
     setHint(false);
