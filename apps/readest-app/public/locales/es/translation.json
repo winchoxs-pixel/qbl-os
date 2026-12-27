@@ -3498,7 +3498,7 @@
   "Sending by mail is not set up yet. Download the book instead.": "El envío por correo aún no está activo. Descarga el libro.",
   "The book could not be sent. Try again, or download it.": "No se pudo enviar el libro. Prueba de nuevo o descárgalo.",
   "(text)": "(texto)",
-  "Taking the text out of the PDF…": "Sacando el texto del PDF…",
+  "Taking the text out of the PDF…": "Convirtiendo el PDF a EPUB…",
   "Taking the text out…": "Sacando el texto…",
   "Pages {{from}}–{{to}}": "Páginas {{from}}–{{to}}",
   "This PDF has no text to take out: its pages are images, as in a scan.": "Este PDF no tiene texto que sacar: sus páginas son imágenes, como un escaneo.",
@@ -3531,5 +3531,11 @@
   "Got it": "Entendido",
   "Tap the text or Menu to see the options: font, index, pages or scroll.": "Toca el texto o Menú para ver las opciones: letra, índice, páginas o scroll.",
   "Comic": "Cómic",
-  "Comic mode: the pages keep their colours and fit the screen": "Modo cómic: las páginas mantienen sus colores y se ajustan a la pantalla"
+  "Comic mode: the pages keep their colours and fit the screen": "Modo cómic: las páginas mantienen sus colores y se ajustan a la pantalla",
+  "Back to the QBL-OS view": "Volver a la vista QBL-OS",
+  "(EPUB)": "(EPUB)",
+  "Convert to EPUB": "Convertir a EPUB",
+  "Converting to EPUB…": "Convirtiendo a EPUB…",
+  "The EPUB is in your library: read it, download it or send it.": "El EPUB ya está en tu biblioteca: léelo, descárgalo o envíalo.",
+  "Makes an EPUB with the text of the PDF: the letters fit the screen, and you choose their size and the skin. Images and the page layout are left out.": "Crea un EPUB con el texto del PDF: la letra se acomoda a la pantalla y eliges su tamaño y el skin. Las imágenes y el diseño de página quedan fuera."
 }

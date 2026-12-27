@@ -3,6 +3,7 @@ import LanguageDetector from 'i18next-browser-languagedetector';
 import translatableLngs from '../../i18n-langs.json';
 import { initReactI18next } from 'react-i18next';
 import { fallbackFor } from './fallback';
+import { qblNamePostProcessor } from './qblName';
 
 // 'en' is the source language and not listed in the translatable set.
 const SUPPORTED_LNGS = ['en', ...translatableLngs];
@@ -18,7 +19,9 @@ const initI18n = async () => {
   i18n
     .use(LanguageDetector)
     .use(initReactI18next)
+    .use(qblNamePostProcessor)
     .init({
+      postProcess: ['qblName'],
       supportedLngs: SUPPORTED_LNGS,
       fallbackLng: fallbackFor,
       ns: ['translation'],

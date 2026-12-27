@@ -181,6 +181,18 @@ describe('navigateToReader', () => {
 });
 
 describe('navigateToLogin', () => {
+  // QBL-OS opens its sign-in only once its accounts are switched on.
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_QBL_ENABLE_ACCOUNTS', 'true');
+  });
+
+  test('does nothing while QBL-OS has no accounts', () => {
+    vi.stubEnv('NEXT_PUBLIC_QBL_ENABLE_ACCOUNTS', '');
+    const router = mockRouter();
+    navigateToLogin(router);
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
   test('navigates to /auth with redirect from current path', () => {
     Object.defineProperty(window, 'location', {
       value: { pathname: '/library', search: '?q=test' },
@@ -210,6 +222,10 @@ describe('navigateToLogin', () => {
 });
 
 describe('navigateToProfile', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_QBL_ENABLE_ACCOUNTS', 'true');
+  });
+
   test('navigates to /user with redirect from current path', () => {
     Object.defineProperty(window, 'location', {
       value: { pathname: '/reader', search: '?ids=book1' },

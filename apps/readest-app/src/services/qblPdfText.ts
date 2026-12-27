@@ -217,7 +217,10 @@ export class QblPdfTextError extends Error {
 
 type PdfJs = {
   GlobalWorkerOptions: { workerSrc: string };
-  getDocument: (options: Record<string, unknown>) => { promise: Promise<PdfDocument> };
+  getDocument: (options: Record<string, unknown>) => {
+    promise: Promise<PdfDocument>;
+    destroy?: () => Promise<void>;
+  };
 };
 type PdfDocument = {
   numPages: number;
@@ -230,7 +233,7 @@ type PdfDocument = {
   getOutline: () => Promise<{ title: string; dest: unknown }[] | null>;
   getDestination: (name: string) => Promise<unknown[] | null>;
   getPageIndex: (ref: unknown) => Promise<number>;
-  destroy: () => Promise<void>;
+  destroy?: () => Promise<void>;
 };
 
 const loadPdfJs = async (): Promise<PdfJs> => {
@@ -268,13 +271,14 @@ export const pdfToTextEpub = async (
   if (book.format !== 'PDF') throw new QblPdfTextError('not-pdf');
   const { file } = await appService.openBookFile(book);
   const pdfjs = await loadPdfJs();
-  const pdf = await pdfjs.getDocument({
+  const task = pdfjs.getDocument({
     data: new Uint8Array(await file.arrayBuffer()),
     cMapUrl: '/vendor/pdfjs/cmaps/',
     cMapPacked: true,
     standardFontDataUrl: '/vendor/pdfjs/standard_fonts/',
     isEvalSupported: false,
-  }).promise;
+  });
+  const pdf = await task.promise;
   try {
     const pages: PdfTextPage[] = [];
     for (let n = 1; n <= pdf.numPages; n++) {
@@ -310,6 +314,8 @@ export const pdfToTextEpub = async (
     const safe = title.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'libro';
     return new File([blob], `${safe}.epub`, { type: 'application/epub+zip' });
   } finally {
-    void pdf.destroy();
+    // pdf.js 6 closes a document through its loading task; a failure to
+    // close must not lose the book that was just made.
+    (task.destroy ?? pdf.destroy)?.call(task.destroy ? task : pdf)?.catch?.(() => {});
   }
 };

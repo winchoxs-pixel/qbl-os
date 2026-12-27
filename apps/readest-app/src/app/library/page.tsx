@@ -1,5 +1,7 @@
 'use client';
 
+import QblClassicBar from './components/qbl/QblClassicBar';
+import { isQblAccountsEnabled } from '@/services/qbl';
 import BookshelvesDialog from './components/BookshelvesDialog';
 
 import clsx from 'clsx';
@@ -805,7 +807,7 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
           setSettings(settings);
           saveSettings(envConfig, settings);
         }
-      } else if (settings.keepLogin) {
+      } else if (settings.keepLogin && isQblAccountsEnabled()) {
         router.push('/auth');
       }
     };
@@ -2178,6 +2180,7 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
             </div>
           ) : (
             <>
+              <QblClassicBar onBack={() => router.push('/library')} />
               <div
                 className={clsx(
                   'top-0 z-40 w-full',

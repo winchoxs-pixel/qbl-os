@@ -153,7 +153,7 @@ const QblPageZoom: React.FC<{ bookKey: string; gridInsets: Insets }> = ({
           className='qbl-page-zoom-text'
           onClick={() => router.push(`/library?texto=${encodeURIComponent(book.hash)}`)}
         >
-          Aa {_('Read as text')}
+          Aa {_('Convert to EPUB')}
         </button>
       )}
     </div>

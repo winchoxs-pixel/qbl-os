@@ -442,14 +442,15 @@ const QblConsole: React.FC<QblConsoleProps> = ({
     return !!ok;
   };
 
-  const textTitle = (book: Book) => `${book.title} ${_('(text)')}`;
+  const textTitle = (book: Book) => `${book.title} ${_('(EPUB)')}`;
 
-  // A PDF read as text: its text, without the page layout, as a book of its
-  // own in the library, where the font size and the skin apply.
+  // A PDF turned into an EPUB: its text, without the page layout, as a book
+  // of its own in the library, where the font size and the skin apply and
+  // from where it can be read, downloaded or sent.
   const readAsText = async (book: Book) => {
     if (!appService || !onImportFile || textBusy) return;
     const existing = library.find((other) => other.title === textTitle(book));
-    if (existing) return onOpenBook(existing);
+    if (existing) return setSelectedHash(existing.hash);
     setTextBusy(book.hash);
     eventDispatcher.dispatch('toast', {
       type: 'info',
@@ -458,7 +459,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
     try {
       const { pdfToTextEpub } = await import('@/services/qblPdfText');
       const file = await pdfToTextEpub(appService, book, {
-        suffix: _('(text)'),
+        suffix: _('(EPUB)'),
         part: (from, to) => _('Pages {{from}}–{{to}}', { from, to }),
       });
       setOpenWhenAdded(textTitle(book));
@@ -481,7 +482,11 @@ const QblConsole: React.FC<QblConsoleProps> = ({
     const added = library.find((book) => book.title === openWhenAdded);
     if (!added) return;
     setOpenWhenAdded(null);
-    onOpenBook(added);
+    setSelectedHash(added.hash);
+    eventDispatcher.dispatch('toast', {
+      type: 'info',
+      message: _('The EPUB is in your library: read it, download it or send it.'),
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [library, openWhenAdded]);
 
@@ -842,12 +847,12 @@ const QblConsole: React.FC<QblConsoleProps> = ({
                           >
                             <Ico>[Aa]</Ico>{' '}
                             {textBusy === selected.hash
-                              ? _('Taking the text out…')
-                              : _('Read as text, with larger letters')}
+                              ? _('Converting to EPUB…')
+                              : _('Convert to EPUB')}
                           </button>
                           <p className='text-neutral-content m-0 text-xs'>
                             {_(
-                              'Shows only the text of the PDF, like a book: you choose the letter size and the skin colors. Images and the page layout are left out.',
+                              'Makes an EPUB with the text of the PDF: the letters fit the screen, and you choose their size and the skin. Images and the page layout are left out.',
                             )}
                           </p>
                         </>

@@ -96,3 +96,42 @@ describe('pdfTextChapters', () => {
     expect(pdfTextChapters([{ items: [] }, { items: [] }], [], part)).toEqual([]);
   });
 });
+
+describe('pdfToTextEpub', () => {
+  it('makes the EPUB with pdf.js 6, whose documents close through their loading task', async () => {
+    const { vi } = await import('vitest');
+    vi.doMock('@pdfjs/pdf.min.mjs', () => ({}));
+    const line = 'Una línea de texto corrido para probar que el libro sale bien. ';
+    const page = (n: number) => ({
+      getTextContent: async () => ({
+        items: Array.from({ length: 20 }, (_, i) => ({
+          str: `${line}${n}.${i}`,
+          transform: [1, 0, 0, 1, 72, 700 - i * 14],
+          height: 11,
+          hasEOL: true,
+        })),
+      }),
+    });
+    const destroy = vi.fn(async () => {});
+    const doc = {
+      numPages: 3,
+      getPage: async (n: number) => page(n),
+      getOutline: async () => null,
+    };
+    (globalThis as unknown as { pdfjsLib: unknown }).pdfjsLib = {
+      GlobalWorkerOptions: { workerSrc: 'x' },
+      getDocument: () => ({ promise: Promise.resolve(doc), destroy }),
+    };
+    vi.doMock('@/services/send/conversion/buildEpub', () => ({
+      buildEpub: async () => new Blob(['epub']),
+    }));
+    const { pdfToTextEpub } = await import('@/services/qblPdfText');
+    const file = await pdfToTextEpub(
+      { openBookFile: async () => ({ file: new Blob(['%PDF']), filename: 'a', mimeType: 'b' }) },
+      { format: 'PDF', title: 'Borrador', hash: 'h' } as never,
+      { suffix: '(texto)', part: (a, b) => `${a}-${b}` },
+    );
+    expect(file.name).toBe('Borrador (texto).epub');
+    expect(destroy).toHaveBeenCalled();
+  });
+});
