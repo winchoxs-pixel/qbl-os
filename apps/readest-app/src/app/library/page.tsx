@@ -2165,6 +2165,10 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
                 onShowDetails={handleShowDetailsBook}
                 onOpenSettings={() => setSettingsDialogOpen(true)}
                 onClassicView={() => router.push('/library?vista=clasica')}
+                onImportFile={async (file) =>
+                  (await importBooks([{ file }], getImportTargetGroupId())).importedCount > 0
+                }
+                textFor={searchParams?.get('texto')}
               />
             </div>
           ) : (

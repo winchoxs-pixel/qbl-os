@@ -2279,6 +2279,46 @@
   filter: drop-shadow(0 0 4px currentColor);
 }
 
+.qbl-page-zoom {
+  position: absolute;
+  right: 16px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--color-base-300);
+  border-radius: 999px;
+  background: var(--color-base-100);
+  color: var(--color-base-content);
+  box-shadow: 0 8px 20px -12px rgb(0 0 0 / 0.45);
+}
+.qbl-page-zoom button {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 18px;
+  line-height: 1;
+}
+.qbl-page-zoom button.qbl-num {
+  font-size: 13px;
+  font-weight: 700;
+}
+.qbl-page-zoom button:hover {
+  background: var(--color-base-200);
+}
+.qbl-page-zoom .qbl-page-zoom-text {
+  font-size: 14px;
+  font-weight: 700;
+  background: var(--color-primary);
+  color: var(--color-primary-content);
+}
+.qbl-page-zoom .qbl-page-zoom-text:hover {
+  background: var(--color-primary);
+  filter: brightness(1.05);
+}
+
 /* Clay (qbl-claro): the console without the terminal. A sans-serif face,
    rounded airy cards and the palette of orange, terracotta, rust, brown,
    cream yellow, cream, sand and taupe. What is chosen or featured carries an

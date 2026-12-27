@@ -34,6 +34,7 @@ import {
 } from '../utils/footerBand';
 import { isForcedMobileLayout } from '../utils/mobileLayout';
 import FoliateViewer from './FoliateViewer';
+import QblPageZoom from './qbl/QblPageZoom';
 import SectionInfo from './SectionInfo';
 import HeaderBar from './HeaderBar';
 import FooterBar from './footerbar/FooterBar';
@@ -429,6 +430,9 @@ const BookCellInner: React.FC<BookCellProps> = ({
           z-[43] band, above the footnote popup's z-[42] (#6145). */}
           <Annotator bookKey={bookKey} contentInsets={contentInsets} gridInsets={popupInsets} />
         </>
+      )}
+      {bookData?.isFixedLayout && hoveredBookKey === bookKey && (
+        <QblPageZoom bookKey={bookKey} gridInsets={chromeGridInsets} />
       )}
       <FooterBar
         bookKey={bookKey}

@@ -3496,5 +3496,16 @@
   "That address is not a Kindle or PocketBook address.": "Esa dirección no es de Kindle ni de PocketBook.",
   "Too many sends in a short time. Try again in an hour.": "Demasiados envíos seguidos. Prueba de nuevo en una hora.",
   "Sending by mail is not set up yet. Download the book instead.": "El envío por correo aún no está activo. Descarga el libro.",
-  "The book could not be sent. Try again, or download it.": "No se pudo enviar el libro. Prueba de nuevo o descárgalo."
+  "The book could not be sent. Try again, or download it.": "No se pudo enviar el libro. Prueba de nuevo o descárgalo.",
+  "(text)": "(texto)",
+  "Taking the text out of the PDF…": "Sacando el texto del PDF…",
+  "Taking the text out…": "Sacando el texto…",
+  "Pages {{from}}–{{to}}": "Páginas {{from}}–{{to}}",
+  "This PDF has no text to take out: its pages are images, as in a scan.": "Este PDF no tiene texto que sacar: sus páginas son imágenes, como un escaneo.",
+  "The text could not be taken out of this PDF.": "No se pudo sacar el texto de este PDF.",
+  "Read as text, with larger letters": "Leer como texto, con letra más grande",
+  "Shows only the text of the PDF, like a book: you choose the letter size and the skin colors. Images and the page layout are left out.": "Muestra solo el texto del PDF, como un libro: eliges el tamaño de letra y los colores del skin. Se pierden las imágenes y el diseño de la página.",
+  "Page size": "Tamaño de la página",
+  "Fit the page": "Ajustar la página",
+  "Read as text": "Leer como texto"
 }

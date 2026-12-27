@@ -246,9 +246,15 @@ const FoliateViewer: React.FC<{
   const viewState = getViewState(bookKey);
   const viewSettings = getViewSettings(bookKey);
   // PDF theme colors reach the canvas through CanvasRenderingContext2D.filter,
-  // which WebKit lacks, so a setting synced from another device can't apply here.
+  // which WebKit (Safari, every iPhone browser) lacks. There QBL-OS tints the
+  // page with CSS instead: blended over the skin's background in a light skin,
+  // inverted and blended in a dark one, so the page still takes the skin.
   const getPageViewSettings = (vs: ViewSettings): ViewSettings =>
-    appService?.supportsCanvasContext2DFilter ? vs : { ...vs, applyThemeToPDF: false };
+    appService?.supportsCanvasContext2DFilter
+      ? vs
+      : vs.applyThemeToPDF && bookData?.book?.format === 'PDF'
+        ? { ...vs, applyThemeToPDF: false, overrideColor: true, invertImgColorInDark: true }
+        : vs;
 
   const viewRef = useRef<FoliateView | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);

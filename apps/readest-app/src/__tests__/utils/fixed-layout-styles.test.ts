@@ -84,7 +84,7 @@ describe('applyFixedlayoutStyles contrast filter', () => {
 
   it('applies contrast in light mode too (independent of invertImgColorInDark)', () => {
     const css = fixedLayoutCss(
-      makeViewSettings({ contrast: 150, invertImgColorInDark: true }),
+      makeViewSettings({ contrast: 150, invertImgColorInDark: true, applyThemeToPDF: false }),
       makeThemeCode({ isDarkMode: false }),
     );
     expect(css).toContain('contrast(150%)');
@@ -93,7 +93,7 @@ describe('applyFixedlayoutStyles contrast filter', () => {
 
   it('combines invert and contrast into a single filter declaration in dark mode', () => {
     const css = fixedLayoutCss(
-      makeViewSettings({ contrast: 150, invertImgColorInDark: true }),
+      makeViewSettings({ contrast: 150, invertImgColorInDark: true, applyThemeToPDF: false }),
       makeThemeCode({ isDarkMode: true, bg: '#1a1a1a', fg: '#e0e0e0' }),
     );
     expect(css).toContain(
@@ -158,7 +158,10 @@ describe('PDF dark mode (#6548)', () => {
   const darkTheme = makeThemeCode({ isDarkMode: true, bg: '#222222', fg: '#e0e0e0' });
 
   it('inverts pages without shifting their hues, so a blue link stays blue', () => {
-    const css = fixedLayoutCss(makeViewSettings({ invertImgColorInDark: true }), darkTheme);
+    const css = fixedLayoutCss(
+      makeViewSettings({ invertImgColorInDark: true, applyThemeToPDF: false }),
+      darkTheme,
+    );
     expect(css).toContain(
       'filter: invert(100%) hue-rotate(180deg) url(#readest-inverted-text-lift);',
     );

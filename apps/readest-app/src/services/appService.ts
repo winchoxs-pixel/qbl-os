@@ -302,6 +302,12 @@ export abstract class BaseAppService implements AppService {
 
   async loadSettings(): Promise<SystemSettings> {
     const settings = await Settings.loadSettings(this.settingsCtx);
+    // QBL-OS: a PDF takes the skin's colors. Settings saved before this was
+    // the default keep Readest's "off", so it is turned on once.
+    if (!settings.qblPdfTheme && settings.globalViewSettings) {
+      settings.globalViewSettings.applyThemeToPDF = true;
+      settings.qblPdfTheme = true;
+    }
     this.localBooksDir = settings.localBooksDir;
     return settings;
   }

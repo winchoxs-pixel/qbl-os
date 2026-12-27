@@ -44,6 +44,10 @@ interface QblConsoleProps {
   onShowDetails: (book: Book) => void;
   onOpenSettings: () => void;
   onClassicView: () => void;
+  /** Adds a file to the library, as a drop or the file picker would. */
+  onImportFile?: (file: File) => Promise<boolean>;
+  /** The hash of a PDF to open as text, as the reader asks with ?texto=. */
+  textFor?: string | null;
 }
 
 const progressOf = (book: Book) => {
@@ -277,9 +281,13 @@ const QblConsole: React.FC<QblConsoleProps> = ({
   onShowDetails,
   onOpenSettings,
   onClassicView,
+  onImportFile,
+  textFor,
 }) => {
   const _ = useTranslation();
   const { envConfig, appService } = useEnv();
+  const [textBusy, setTextBusy] = useState<string | null>(null);
+  const [openWhenAdded, setOpenWhenAdded] = useState<string | null>(null);
   const { settings } = useSettingsStore();
   const { getScopedTheme, setScopedThemeColor } = useThemeStore();
   const [tab, setTab] = useState<Tab>('books');
@@ -373,6 +381,56 @@ const QblConsole: React.FC<QblConsoleProps> = ({
     });
     return !!ok;
   };
+
+  const textTitle = (book: Book) => `${book.title} ${_('(text)')}`;
+
+  // A PDF read as text: its text, without the page layout, as a book of its
+  // own in the library, where the font size and the skin apply.
+  const readAsText = async (book: Book) => {
+    if (!appService || !onImportFile || textBusy) return;
+    const existing = library.find((other) => other.title === textTitle(book));
+    if (existing) return onOpenBook(existing);
+    setTextBusy(book.hash);
+    eventDispatcher.dispatch('toast', {
+      type: 'info',
+      message: _('Taking the text out of the PDF…'),
+    });
+    try {
+      const { pdfToTextEpub } = await import('@/services/qblPdfText');
+      const file = await pdfToTextEpub(appService, book, {
+        suffix: _('(text)'),
+        part: (from, to) => _('Pages {{from}}–{{to}}', { from, to }),
+      });
+      setOpenWhenAdded(textTitle(book));
+      await onImportFile(file);
+    } catch (error) {
+      eventDispatcher.dispatch('toast', {
+        type: 'error',
+        message:
+          (error as { code?: string }).code === 'no-text'
+            ? _('This PDF has no text to take out: its pages are images, as in a scan.')
+            : _('The text could not be taken out of this PDF.'),
+      });
+    } finally {
+      setTextBusy(null);
+    }
+  };
+
+  useEffect(() => {
+    if (!openWhenAdded) return;
+    const added = library.find((book) => book.title === openWhenAdded);
+    if (!added) return;
+    setOpenWhenAdded(null);
+    onOpenBook(added);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [library, openWhenAdded]);
+
+  useEffect(() => {
+    if (!textFor) return;
+    const pdf = library.find((book) => book.hash === textFor && book.format === 'PDF');
+    if (pdf) void readAsText(pdf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [textFor, library.length]);
 
   const openReaderTab = () => {
     if (lastRead) onOpenBook(lastRead);
@@ -634,6 +692,26 @@ const QblConsole: React.FC<QblConsoleProps> = ({
                       >
                         <Ico>[≋]</Ico> {_('Read in continuous scroll')}
                       </button>
+                      {selected.format === 'PDF' && onImportFile && (
+                        <>
+                          <button
+                            type='button'
+                            className='qbl-btn'
+                            disabled={!!textBusy}
+                            onClick={() => readAsText(selected)}
+                          >
+                            <Ico>[Aa]</Ico>{' '}
+                            {textBusy === selected.hash
+                              ? _('Taking the text out…')
+                              : _('Read as text, with larger letters')}
+                          </button>
+                          <p className='text-neutral-content m-0 text-xs'>
+                            {_(
+                              'Shows only the text of the PDF, like a book: you choose the letter size and the skin colors. Images and the page layout are left out.',
+                            )}
+                          </p>
+                        </>
+                      )}
                       <div className='flex gap-2'>
                         <button
                           type='button'
