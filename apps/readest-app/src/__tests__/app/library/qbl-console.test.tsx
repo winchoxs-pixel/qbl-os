@@ -182,6 +182,44 @@ describe('QblConsole', () => {
     expect(within(dialog).queryByLabelText('Your Kindle address')).toBeNull();
   });
 
+  it('deletes the chosen book only after it is confirmed', async () => {
+    const onDeleteBooks = vi.fn(async () => undefined);
+    render(<QblConsole {...props()} onDeleteBooks={onDeleteBooks} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Gamma' }));
+    fireEvent.click(screen.getByRole('button', { name: '[×] Delete this book' }));
+    const dialog = screen.getByRole('alertdialog', {
+      name: 'Delete «{{title}}»?'.replace('{{title}}', 'Gamma'),
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(onDeleteBooks).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: '[×] Delete this book' }));
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: '[×] Delete' }),
+    );
+    await vi.waitFor(() => expect(onDeleteBooks).toHaveBeenCalledWith([books[2]]));
+  });
+
+  it('downloads or deletes several chosen books', async () => {
+    const onDeleteBooks = vi.fn(async () => undefined);
+    render(<QblConsole {...props()} onDeleteBooks={onDeleteBooks} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Choose several' }));
+    fireEvent.click(screen.getByLabelText('Choose Alpha'));
+    fireEvent.click(screen.getByLabelText('Choose Beta'));
+    const bar = screen.getByRole('region', { name: 'Chosen books' });
+    fireEvent.click(within(bar).getByRole('button', { name: '[↓] Download' }));
+    await vi.waitFor(() => expect(exportBook).toHaveBeenCalledTimes(2));
+    fireEvent.click(within(bar).getByRole('button', { name: '[×] Delete' }));
+    expect(
+      screen.getByRole('alertdialog', {
+        name: 'Delete {{count}} books?'.replace('{{count}}', '2'),
+      }),
+    ).toBeTruthy();
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: '[×] Delete' }),
+    );
+    await vi.waitFor(() => expect(onDeleteBooks).toHaveBeenCalledWith([books[0], books[1]]));
+  });
+
   it('opens the last book being read from the reader tab', () => {
     const p = props();
     render(<QblConsole {...p} />);

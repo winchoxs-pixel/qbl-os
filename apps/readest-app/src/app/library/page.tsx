@@ -2169,6 +2169,10 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
                   (await importBooks([{ file }], getImportTargetGroupId())).importedCount > 0
                 }
                 textFor={searchParams?.get('texto')}
+                onDeleteBooks={async (books) => {
+                  for (const book of books) await handleBookDelete('both')(book, false);
+                  pushLibrary();
+                }}
               />
             </div>
           ) : (

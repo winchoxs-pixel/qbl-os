@@ -48,6 +48,8 @@ interface QblConsoleProps {
   onImportFile?: (file: File) => Promise<boolean>;
   /** The hash of a PDF to open as text, as the reader asks with ?texto=. */
   textFor?: string | null;
+  /** Removes books from this browser, with their progress and notes. */
+  onDeleteBooks?: (books: Book[]) => Promise<void>;
 }
 
 const progressOf = (book: Book) => {
@@ -274,6 +276,51 @@ const SendDialog: React.FC<SendDialogProps> = ({ book, appService, onDownload, o
   );
 };
 
+interface DeleteDialogProps {
+  books: Book[];
+  onConfirm: () => void;
+  onClose: () => void;
+}
+
+const DeleteDialog: React.FC<DeleteDialogProps> = ({ books, onConfirm, onClose }) => {
+  const _ = useTranslation();
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  const title =
+    books.length === 1
+      ? _('Delete «{{title}}»?', { title: books[0]!.title })
+      : _('Delete {{count}} books?', { count: books.length });
+  return (
+    <div className='qbl-dialog-backdrop' onClick={onClose} role='presentation'>
+      <div
+        role='alertdialog'
+        aria-modal='true'
+        aria-label={title}
+        className='qbl-box qbl-dialog'
+        onClick={(event) => event.stopPropagation()}
+      >
+        <h2 className='qbl-head m-0 text-2xl font-normal'>{title}</h2>
+        <p className='m-0 text-sm'>
+          {_(
+            'They leave this browser with their reading progress and notes. This cannot be undone; the original files on your computer stay as they are.',
+          )}
+        </p>
+        <div className='flex justify-end gap-2'>
+          <button type='button' className='qbl-btn' onClick={onClose}>
+            {_('Cancel')}
+          </button>
+          <button type='button' className='qbl-btn qbl-danger' onClick={onConfirm}>
+            <Ico>[×]</Ico> {_('Delete')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const QblConsole: React.FC<QblConsoleProps> = ({
   books,
   onImport,
@@ -283,11 +330,15 @@ const QblConsole: React.FC<QblConsoleProps> = ({
   onClassicView,
   onImportFile,
   textFor,
+  onDeleteBooks,
 }) => {
   const _ = useTranslation();
   const { envConfig, appService } = useEnv();
   const [textBusy, setTextBusy] = useState<string | null>(null);
   const [openWhenAdded, setOpenWhenAdded] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [toDelete, setToDelete] = useState<Book[] | null>(null);
   const { settings } = useSettingsStore();
   const { getScopedTheme, setScopedThemeColor } = useThemeStore();
   const [tab, setTab] = useState<Tab>('books');
@@ -300,6 +351,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
   const [sendFor, setSendFor] = useState<Book | null>(null);
   const sortRef = useRef<HTMLDivElement>(null);
   const tableRef = useRef<HTMLDivElement>(null);
+  const asideRef = useRef<HTMLElement>(null);
 
   const library = useMemo(() => books.filter((book) => !book.deletedAt), [books]);
   const counts = useMemo(() => {
@@ -567,7 +619,56 @@ const QblConsole: React.FC<QblConsoleProps> = ({
                   {label}
                 </button>
               ))}
+              {onDeleteBooks && library.length > 0 && (
+                <button
+                  type='button'
+                  aria-pressed={picking}
+                  onClick={() => {
+                    setPicking(!picking);
+                    setPicked(new Set());
+                  }}
+                  className={clsx('qbl-chip', picking && 'qbl-on')}
+                >
+                  {picking ? _('Done choosing') : _('Choose several')}
+                </button>
+              )}
             </div>
+            {picking && (
+              <div className='qbl-pickbar' role='region' aria-label={_('Chosen books')}>
+                <span className='qbl-num'>{_('{{count}} chosen', { count: picked.size })}</span>
+                <button
+                  type='button'
+                  className='qbl-chip'
+                  onClick={() =>
+                    setPicked(
+                      picked.size === rows.length ? new Set() : new Set(rows.map((b) => b.hash)),
+                    )
+                  }
+                >
+                  {picked.size === rows.length ? _('Choose none') : _('Choose all')}
+                </button>
+                <button
+                  type='button'
+                  className='qbl-btn'
+                  disabled={picked.size === 0}
+                  onClick={async () => {
+                    for (const book of library.filter((b) => picked.has(b.hash))) {
+                      await downloadBook(book);
+                    }
+                  }}
+                >
+                  <Ico>[↓]</Ico> {_('Download')}
+                </button>
+                <button
+                  type='button'
+                  className='qbl-btn qbl-danger'
+                  disabled={picked.size === 0}
+                  onClick={() => setToDelete(library.filter((b) => picked.has(b.hash)))}
+                >
+                  <Ico>[×]</Ico> {_('Delete')}
+                </button>
+              </div>
+            )}
 
             {library.length === 0 ? (
               <div className='qbl-box flex flex-col items-start gap-3 p-6'>
@@ -587,6 +688,11 @@ const QblConsole: React.FC<QblConsoleProps> = ({
                   <table className='qbl-table'>
                     <thead>
                       <tr>
+                        {picking && (
+                          <th scope='col' className='w-8'>
+                            <span className='sr-only'>{_('Choose')}</span>
+                          </th>
+                        )}
                         <th scope='col' className='text-neutral-content w-8 font-normal'>
                           #
                         </th>
@@ -611,13 +717,38 @@ const QblConsole: React.FC<QblConsoleProps> = ({
                         const isSelected = selected?.hash === book.hash;
                         return (
                           <tr key={book.hash} className={clsx(isSelected && 'qbl-on')}>
+                            {picking && (
+                              <td>
+                                <input
+                                  type='checkbox'
+                                  className='qbl-check'
+                                  aria-label={_('Choose {{title}}', { title: book.title })}
+                                  checked={picked.has(book.hash)}
+                                  onChange={() => {
+                                    const next = new Set(picked);
+                                    if (next.has(book.hash)) next.delete(book.hash);
+                                    else next.add(book.hash);
+                                    setPicked(next);
+                                  }}
+                                />
+                              </td>
+                            )}
                             <td className='qbl-num opacity-80'>{index + 1}</td>
                             <th scope='row'>
                               <button
                                 type='button'
                                 className='qbl-link'
                                 aria-pressed={isSelected}
-                                onClick={() => setSelectedHash(book.hash)}
+                                onClick={() => {
+                                  setSelectedHash(book.hash);
+                                  // On a phone the book's panel sits above the list.
+                                  if (window.innerWidth < 768) {
+                                    asideRef.current?.scrollIntoView({
+                                      behavior: 'smooth',
+                                      block: 'start',
+                                    });
+                                  }
+                                }}
                                 onDoubleClick={() => onOpenBook(book)}
                               >
                                 {book.title}
@@ -650,8 +781,9 @@ const QblConsole: React.FC<QblConsoleProps> = ({
 
                 {selected && (
                   <aside
+                    ref={asideRef}
                     aria-label={_('Book details')}
-                    className='qbl-box flex w-full flex-[1_1_320px] flex-col gap-3.5 p-4 md:max-w-[420px]'
+                    className='qbl-box order-first flex w-full flex-[1_1_320px] flex-col gap-3.5 p-4 md:order-none md:max-w-[420px]'
                   >
                     <div className='qbl-cover'>
                       <div className='text-neutral-content text-[11px] tracking-[3px]'>
@@ -735,6 +867,15 @@ const QblConsole: React.FC<QblConsoleProps> = ({
                       >
                         <Ico>[i]</Ico> {_('Details')}
                       </button>
+                      {onDeleteBooks && (
+                        <button
+                          type='button'
+                          className='qbl-btn qbl-quiet qbl-danger-text'
+                          onClick={() => setToDelete([selected])}
+                        >
+                          <Ico>[×]</Ico> {_('Delete this book')}
+                        </button>
+                      )}
                     </div>
                   </aside>
                 )}
@@ -811,6 +952,20 @@ const QblConsole: React.FC<QblConsoleProps> = ({
           </div>
         )}
       </main>
+
+      {toDelete && onDeleteBooks && (
+        <DeleteDialog
+          books={toDelete}
+          onConfirm={async () => {
+            const books = toDelete;
+            setToDelete(null);
+            await onDeleteBooks(books);
+            setPicked(new Set());
+            setPicking(false);
+          }}
+          onClose={() => setToDelete(null)}
+        />
+      )}
 
       {sendFor && (
         <SendDialog

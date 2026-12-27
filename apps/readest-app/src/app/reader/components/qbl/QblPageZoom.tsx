@@ -7,17 +7,18 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { saveViewSettings } from '@/helpers/settings';
 import { MAX_ZOOM_LEVEL, MIN_ZOOM_LEVEL, ZOOM_STEP } from '@/services/constants';
 import { Insets } from '@/types/misc';
+import { eventDispatcher } from '@/utils/event';
 
-// For PDFs and other fixed pages, whose letters the font size doesn't reach:
-// zoom buttons in view, beside the pinch, and for a PDF the way to read its
-// text as a book. Shown with the reader's toolbars.
+// Shown with the reader's toolbars: Download for every book, and for PDFs
+// and other fixed pages, whose letters the font size doesn't reach, zoom
+// buttons beside the pinch and, for a PDF, the way to read its text as a book.
 const QblPageZoom: React.FC<{ bookKey: string; gridInsets: Insets }> = ({
   bookKey,
   gridInsets,
 }) => {
   const _ = useTranslation();
   const router = useRouter();
-  const { envConfig } = useEnv();
+  const { envConfig, appService } = useEnv();
   const { getView, getViewSettings } = useReaderStore();
   const bookData = useBookData(bookKey);
   const viewSettings = getViewSettings(bookKey);
@@ -30,38 +31,62 @@ const QblPageZoom: React.FC<{ bookKey: string; gridInsets: Insets }> = ({
   };
 
   const book = bookData?.book;
+  const isFixed = !!bookData?.isFixedLayout;
+
+  const download = async () => {
+    if (!book) return;
+    const ok = await appService?.exportBook(book).catch(() => false);
+    eventDispatcher.dispatch('toast', {
+      type: ok ? 'info' : 'error',
+      message: ok ? _('The book is in your downloads.') : _('The book file could not be saved.'),
+    });
+  };
+
   return (
     <div
       className='qbl-page-zoom'
       style={{ bottom: `${gridInsets.bottom + 72}px` }}
       role='group'
-      aria-label={_('Page size')}
+      aria-label={_('Book actions')}
     >
       <button
         type='button'
-        aria-label={_('Zoom Out')}
-        title={_('Zoom Out')}
-        onClick={() => setZoom(zoomLevel - ZOOM_STEP * 2)}
+        className='qbl-page-zoom-download'
+        aria-label={_('Download')}
+        title={_('Download')}
+        onClick={download}
       >
-        −
+        ↓
       </button>
-      <button
-        type='button'
-        className='qbl-num'
-        aria-label={_('Fit the page')}
-        title={_('Fit the page')}
-        onClick={() => setZoom(100)}
-      >
-        {zoomLevel}%
-      </button>
-      <button
-        type='button'
-        aria-label={_('Zoom In')}
-        title={_('Zoom In')}
-        onClick={() => setZoom(zoomLevel + ZOOM_STEP * 2)}
-      >
-        +
-      </button>
+      {isFixed && (
+        <>
+          <button
+            type='button'
+            aria-label={_('Zoom Out')}
+            title={_('Zoom Out')}
+            onClick={() => setZoom(zoomLevel - ZOOM_STEP * 2)}
+          >
+            −
+          </button>
+          <button
+            type='button'
+            className='qbl-num'
+            aria-label={_('Fit the page')}
+            title={_('Fit the page')}
+            onClick={() => setZoom(100)}
+          >
+            {zoomLevel}%
+          </button>
+          <button
+            type='button'
+            aria-label={_('Zoom In')}
+            title={_('Zoom In')}
+            onClick={() => setZoom(zoomLevel + ZOOM_STEP * 2)}
+          >
+            +
+          </button>
+        </>
+      )}
       {book?.format === 'PDF' && (
         <button
           type='button'

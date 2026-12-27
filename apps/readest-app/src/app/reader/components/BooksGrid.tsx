@@ -431,7 +431,7 @@ const BookCellInner: React.FC<BookCellProps> = ({
           <Annotator bookKey={bookKey} contentInsets={contentInsets} gridInsets={popupInsets} />
         </>
       )}
-      {bookData?.isFixedLayout && hoveredBookKey === bookKey && (
+      {hoveredBookKey === bookKey && (
         <QblPageZoom bookKey={bookKey} gridInsets={chromeGridInsets} />
       )}
       <FooterBar

@@ -3505,7 +3505,19 @@
   "The text could not be taken out of this PDF.": "No se pudo sacar el texto de este PDF.",
   "Read as text, with larger letters": "Leer como texto, con letra más grande",
   "Shows only the text of the PDF, like a book: you choose the letter size and the skin colors. Images and the page layout are left out.": "Muestra solo el texto del PDF, como un libro: eliges el tamaño de letra y los colores del skin. Se pierden las imágenes y el diseño de la página.",
-  "Page size": "Tamaño de la página",
   "Fit the page": "Ajustar la página",
-  "Read as text": "Leer como texto"
+  "Read as text": "Leer como texto",
+  "Choose several": "Elegir varios",
+  "Done choosing": "Listo",
+  "Chosen books": "Libros elegidos",
+  "{{count}} chosen": "{{count}} elegidos",
+  "Choose none": "Ninguno",
+  "Choose all": "Todos",
+  "Choose": "Elegir",
+  "Choose {{title}}": "Elegir {{title}}",
+  "Delete this book": "Eliminar este libro",
+  "Delete «{{title}}»?": "¿Eliminar «{{title}}»?",
+  "Delete {{count}} books?": "¿Eliminar {{count}} libros?",
+  "They leave this browser with their reading progress and notes. This cannot be undone; the original files on your computer stay as they are.": "Se borran de este navegador, con su avance de lectura y sus notas. No se puede deshacer; los archivos originales en tu computador no se tocan.",
+  "Book actions": "Acciones del libro"
 }
