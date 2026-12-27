@@ -1,4 +1,5 @@
 import React from 'react';
+import { qblTrack } from '@/services/qblAnalytics';
 import { useRouter } from 'next/navigation';
 import { useEnv } from '@/context/EnvContext';
 import { useReaderStore } from '@/store/readerStore';
@@ -42,6 +43,7 @@ const QblPageZoom: React.FC<{ bookKey: string; gridInsets: Insets }> = ({
     const settings = getViewSettings(bookKey);
     if (!settings || settings.scrolled === scrolled) return;
     await saveViewSettings(envConfig, bookKey, 'scrolled', scrolled, false, false);
+    qblTrack('reading_mode_changed', { mode: scrolled ? 'scroll' : 'pages' });
     const view = getView(bookKey);
     if (!view) return;
     view.renderer.setAttribute('flow', scrolled ? 'scrolled' : 'paginated');
@@ -60,6 +62,7 @@ const QblPageZoom: React.FC<{ bookKey: string; gridInsets: Insets }> = ({
   const comic = isFixed && isQblComic(bookKey, viewSettings);
   const toggleComic = () => {
     saveViewSettings(envConfig, bookKey, 'qblComic', !comic, true, true);
+    qblTrack('comic_mode_changed', { on: !comic });
   };
 
   const download = async () => {

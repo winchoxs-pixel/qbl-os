@@ -1,5 +1,6 @@
 'use client';
 
+import { startQblAnalytics } from '@/services/qblAnalytics';
 import '@/utils/polyfill';
 import i18n from '@/i18n/i18n';
 import dynamic from 'next/dynamic';
@@ -189,6 +190,8 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
         });
         // Consent is final now, so PostHog may start.
         initPostHog();
+        // QBL-OS's own statistics (see qblAnalytics).
+        startQblAnalytics();
         applyUILanguage(globalViewSettings.uiLanguage);
         // Seed the customTextureStore with the disk-loaded textures (preserving
         // their saved ids) so the boot-time applyBackgroundTexture below can

@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { qblTrack } from '@/services/qblAnalytics';
 import {
   comicPageSettings,
   detectComic,
@@ -1651,7 +1652,14 @@ const FoliateViewer: React.FC<{
     let cancelled = false;
     detectComic(bookData?.book?.format, bookDoc)
       .then((isComic) => {
-        if (!cancelled) setComicDetected(bookKey, isComic);
+        if (cancelled) return;
+        setComicDetected(bookKey, isComic);
+        const vs = getViewSettings(bookKey);
+        qblTrack('book_opened', {
+          format: bookData?.book?.format,
+          mode: vs?.scrolled ? 'scroll' : 'pages',
+          comic: isQblComic(bookKey, vs),
+        });
       })
       .catch(() => {});
     return () => {

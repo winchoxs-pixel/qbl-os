@@ -248,4 +248,27 @@ describe('QblConsole', () => {
     fireEvent.click(within(credits).getByRole('button', { name: 'About' }));
     expect(onShowAbout).toHaveBeenCalled();
   });
+
+  it('asks for the free account before sharing, and then shares the QBL-OS link', async () => {
+    const onSignIn = vi.fn();
+    const account = { email: null as string | null, onSignIn, onSignOut: vi.fn() };
+    const share = vi.fn(async (_data: ShareData) => {});
+    Object.assign(navigator, { share });
+    const { rerender } = render(<QblConsole {...props()} account={account} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Free account' }));
+    expect(onSignIn).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: /Share/ }));
+    expect(onSignIn).toHaveBeenCalledTimes(2);
+    expect(share).not.toHaveBeenCalled();
+
+    rerender(<QblConsole {...props()} account={{ ...account, email: 'lector@example.com' }} />);
+    fireEvent.click(screen.getByRole('button', { name: /Share/ }));
+    await vi.waitFor(() => expect(share).toHaveBeenCalled());
+    expect(share.mock.calls[0]![0]).toMatchObject({ title: 'QBL-OS' });
+  });
+
+  it('shows no account button while QBL-OS has no accounts', () => {
+    render(<QblConsole {...props()} />);
+    expect(screen.queryByRole('button', { name: 'Free account' })).toBeNull();
+  });
 });

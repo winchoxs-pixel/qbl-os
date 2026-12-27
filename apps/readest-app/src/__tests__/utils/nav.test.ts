@@ -184,6 +184,7 @@ describe('navigateToLogin', () => {
   // QBL-OS opens its sign-in only once its accounts are switched on.
   beforeEach(() => {
     vi.stubEnv('NEXT_PUBLIC_QBL_ENABLE_ACCOUNTS', 'true');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://qbl.supabase.co');
   });
 
   test('does nothing while QBL-OS has no accounts', () => {
@@ -224,6 +225,7 @@ describe('navigateToLogin', () => {
 describe('navigateToProfile', () => {
   beforeEach(() => {
     vi.stubEnv('NEXT_PUBLIC_QBL_ENABLE_ACCOUNTS', 'true');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://qbl.supabase.co');
   });
 
   test('navigates to /user with redirect from current path', () => {

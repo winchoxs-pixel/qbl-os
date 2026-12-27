@@ -1,5 +1,7 @@
 'use client';
 
+import { qblTrack } from '@/services/qblAnalytics';
+import { navigateToLogin } from '@/utils/nav';
 import QblClassicBar from './components/qbl/QblClassicBar';
 import { isQblAccountsEnabled } from '@/services/qbl';
 import BookshelvesDialog from './components/BookshelvesDialog';
@@ -247,7 +249,7 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
   const router = useAppRouter();
   const { envConfig, appService } = useEnv();
   const appShellVisible = useAppShellVisible();
-  const { token, user } = useAuth();
+  const { token, user, logout } = useAuth();
   const {
     library: libraryBooks,
     libraryLoaded: libraryLoadedFromDisk,
@@ -1114,6 +1116,7 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
         );
         if (!book) return null;
         successfulImports.push(book.title);
+        qblTrack('book_added', { format: book.format });
         return [...retired, book];
       } catch (error) {
         const filename = typeof file === 'string' ? file : file.name;
@@ -2172,6 +2175,15 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
                 }
                 textFor={searchParams?.get('texto')}
                 onShowAbout={() => setAboutDialogVisible(true)}
+                account={
+                  isQblAccountsEnabled()
+                    ? {
+                        email: user?.email ?? null,
+                        onSignIn: () => navigateToLogin(router),
+                        onSignOut: () => logout(),
+                      }
+                    : undefined
+                }
                 onDeleteBooks={async (books) => {
                   for (const book of books) await handleBookDelete('both')(book, false);
                   pushLibrary();

@@ -3537,5 +3537,16 @@
   "Convert to EPUB": "Convertir a EPUB",
   "Converting to EPUB…": "Convirtiendo a EPUB…",
   "The EPUB is in your library: read it, download it or send it.": "El EPUB ya está en tu biblioteca: léelo, descárgalo o envíalo.",
-  "Makes an EPUB with the text of the PDF: the letters fit the screen, and you choose their size and the skin. Images and the page layout are left out.": "Crea un EPUB con el texto del PDF: la letra se acomoda a la pantalla y eliges su tamaño y el skin. Las imágenes y el diseño de página quedan fuera."
+  "Makes an EPUB with the text of the PDF: the letters fit the screen, and you choose their size and the skin. Images and the page layout are left out.": "Crea un EPUB con el texto del PDF: la letra se acomoda a la pantalla y eliges su tamaño y el skin. Las imágenes y el diseño de página quedan fuera.",
+  "Create your free account": "Crea tu cuenta gratis",
+  "You can read without an account. With one, free, you can send books to your reader and share them.": "Puedes leer sin cuenta. Con una, gratis, puedes enviar libros a tu lector y compartirlos.",
+  "By creating your account you accept the": "Al crear tu cuenta aceptas la",
+  "privacy policy": "política de privacidad",
+  "Create your free account to send and share books.": "Crea tu cuenta gratis para enviar y compartir libros.",
+  "I am reading “{{title}}” in QBL-OS, the free library of Qué buen libro.": "Estoy leyendo «{{title}}» en QBL-OS, la biblioteca gratis de Qué buen libro.",
+  "The QBL-OS link is copied: paste it wherever you like.": "Copié el enlace de QBL-OS: pégalo donde quieras.",
+  "Sign out": "Cerrar sesión",
+  "Free account": "Cuenta gratis",
+  "Anonymous statistics: on": "Estadísticas anónimas: sí",
+  "Anonymous statistics: off": "Estadísticas anónimas: no"
 }

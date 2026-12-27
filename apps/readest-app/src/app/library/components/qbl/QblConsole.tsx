@@ -1,5 +1,6 @@
 'use client';
 
+import { qblStatsOff, qblTrack, setQblStatsOff } from '@/services/qblAnalytics';
 import clsx from 'clsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -15,6 +16,7 @@ import {
   QBL_SOURCE_URL,
   QBL_UPSTREAM_NAME,
   QBL_UPSTREAM_URL,
+  qblAppUrl,
 } from '@/services/qbl';
 import QblLogo from './QblLogo';
 import { getQblCrtEffects, setQblCrtEffects } from '@/utils/qblCrt';
@@ -57,6 +59,8 @@ interface QblConsoleProps {
   /** Removes books from this browser, with their progress and notes. */
   onDeleteBooks?: (books: Book[]) => Promise<void>;
   onShowAbout?: () => void;
+  /** QBL-OS accounts; leave out while the app has none. */
+  account?: QblAccount;
 }
 
 const progressOf = (book: Book) => {
@@ -93,14 +97,28 @@ const READERS: { key: QblReader; label: string }[] = [
 ];
 const LAST_READER_KEY = 'qblLastReader';
 
+export interface QblAccount {
+  email: string | null;
+  onSignIn: () => void;
+  onSignOut: () => void;
+}
+
 interface SendDialogProps {
   book: Book;
   appService: Pick<AppService, 'openBookFile'> | null;
   onDownload: () => void;
   onClose: () => void;
+  // QBL-OS accounts: false when the reader still has to sign in to send.
+  canSend?: () => boolean;
 }
 
-const SendDialog: React.FC<SendDialogProps> = ({ book, appService, onDownload, onClose }) => {
+const SendDialog: React.FC<SendDialogProps> = ({
+  book,
+  appService,
+  onDownload,
+  onClose,
+  canSend,
+}) => {
   const _ = useTranslation();
   const [reader, setReader] = useState<QblReader>(
     () => (localStorage.getItem(LAST_READER_KEY) as QblReader | null) ?? 'kindle',
@@ -137,10 +155,13 @@ const SendDialog: React.FC<SendDialogProps> = ({ book, appService, onDownload, o
 
   const send = async () => {
     if (!appService || !addressOk) return;
+    if (canSend && !canSend()) return;
     setSending(true);
     setResult(null);
     saveReaderAddress(reader, address);
-    setResult(await sendBookByMail(appService, book, address).catch(() => 'failed' as const));
+    const result = await sendBookByMail(appService, book, address).catch(() => 'failed' as const);
+    qblTrack('book_sent', { reader, format: book.format, result });
+    setResult(result);
     setSending(false);
   };
 
@@ -339,6 +360,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
   textFor,
   onDeleteBooks,
   onShowAbout,
+  account,
 }) => {
   const _ = useTranslation();
   const { envConfig, appService } = useEnv();
@@ -354,6 +376,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
   const [sort, setSort] = useState<Sort>('recent');
   const [query, setQuery] = useState('');
   const [selectedHash, setSelectedHash] = useState<string | null>(null);
+  const [statsOff, setStatsOff] = useState(() => qblStatsOff());
   const [crtEffects, setCrtEffects] = useState(getQblCrtEffects);
   const [saved, setSaved] = useState<SavedPassage[] | null>(null);
   const [sendFor, setSendFor] = useState<Book | null>(null);
@@ -421,6 +444,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
 
   const currentSkin = getScopedTheme('library').themeColor;
   const pickSkin = (name: string) => {
+    qblTrack('skin_changed', { skin: name });
     setScopedThemeColor('reader', name);
     setScopedThemeColor('library', name);
   };
@@ -435,6 +459,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
 
   const downloadBook = async (book: Book) => {
     const ok = await appService?.exportBook(book).catch(() => false);
+    qblTrack('book_downloaded', { format: book.format, ok: !!ok });
     eventDispatcher.dispatch('toast', {
       type: ok ? 'info' : 'error',
       message: ok ? _('The book is in your downloads.') : _('The book file could not be saved.'),
@@ -464,7 +489,12 @@ const QblConsole: React.FC<QblConsoleProps> = ({
       });
       setOpenWhenAdded(textTitle(book));
       await onImportFile(file);
+      qblTrack('pdf_converted', { ok: true });
     } catch (error) {
+      qblTrack('pdf_converted', {
+        ok: false,
+        reason: (error as { code?: string }).code ?? 'error',
+      });
       eventDispatcher.dispatch('toast', {
         type: 'error',
         message:
@@ -504,6 +534,42 @@ const QblConsole: React.FC<QblConsoleProps> = ({
         type: 'info',
         message: _('Pick a book in the library to start reading.'),
       });
+  };
+
+  // Reading needs no account; sending to a reader and sharing ask for one.
+  const signedIn = () => {
+    if (!account || account.email) return true;
+    eventDispatcher.dispatch('toast', {
+      type: 'info',
+      message: _('Create your free account to send and share books.'),
+    });
+    qblTrack('account_signin_asked');
+    account.onSignIn();
+    return false;
+  };
+
+  // Sharing a book shares QBL-OS: the link to the app, with the book named.
+  const shareBook = async (book: Book) => {
+    if (!signedIn()) return;
+    const url = qblAppUrl();
+    const text = _('I am reading “{{title}}” in QBL-OS, the free library of Qué buen libro.', {
+      title: book.title,
+    });
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: QBL_APP_NAME, text, url });
+        qblTrack('book_shared', { how: 'share' });
+        return;
+      }
+      await navigator.clipboard.writeText(`${text} ${url}`);
+      qblTrack('book_shared', { how: 'copy' });
+      eventDispatcher.dispatch('toast', {
+        type: 'info',
+        message: _('The QBL-OS link is copied: paste it wherever you like.'),
+      });
+    } catch {
+      // Closing the share sheet is not an error.
+    }
   };
 
   const statusLabel = (status: Exclude<Filter, 'all'>) =>
@@ -574,6 +640,22 @@ const QblConsole: React.FC<QblConsoleProps> = ({
             </button>
           ))}
         </nav>
+        {account && (
+          <div className='flex items-center gap-2 text-sm'>
+            {account.email ? (
+              <>
+                <span className='text-neutral-content max-w-[14rem] truncate'>{account.email}</span>
+                <button type='button' className='qbl-chip' onClick={account.onSignOut}>
+                  {_('Sign out')}
+                </button>
+              </>
+            ) : (
+              <button type='button' className='qbl-chip qbl-on' onClick={account.onSignIn}>
+                {_('Free account')}
+              </button>
+            )}
+          </div>
+        )}
       </header>
       <div className='border-base-content mx-4 mt-3 border-t-2 sm:mx-7' />
 
@@ -876,6 +958,13 @@ const QblConsole: React.FC<QblConsoleProps> = ({
                       <button
                         type='button'
                         className='qbl-btn qbl-quiet'
+                        onClick={() => shareBook(selected)}
+                      >
+                        <Ico>[↗]</Ico> {_('Share')}
+                      </button>
+                      <button
+                        type='button'
+                        className='qbl-btn qbl-quiet'
                         onClick={() => onShowDetails(selected)}
                       >
                         <Ico>[i]</Ico> {_('Details')}
@@ -988,6 +1077,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
             if (await downloadBook(sendFor)) setSendFor(null);
           }}
           onClose={() => setSendFor(null)}
+          canSend={signedIn}
         />
       )}
 
@@ -1063,6 +1153,19 @@ const QblConsole: React.FC<QblConsoleProps> = ({
           {' · '}
           <button type='button' onClick={onShowAbout}>
             {_('About')}
+          </button>
+          {' · '}
+          <a href='/privacidad'>{_('Privacy')}</a>
+          {' · '}
+          <button
+            type='button'
+            aria-pressed={!statsOff}
+            onClick={() => {
+              setQblStatsOff(!statsOff);
+              setStatsOff(!statsOff);
+            }}
+          >
+            {statsOff ? _('Anonymous statistics: off') : _('Anonymous statistics: on')}
           </button>
         </p>
       </section>
