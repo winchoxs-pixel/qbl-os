@@ -6,15 +6,16 @@ Mientras falten los pasos de abajo, la app sigue sin cuentas: el botón de cuent
 
 ## 1. Proyecto de Supabase
 
-Supabase gratis permite 2 proyectos activos por persona. Para crear el proyecto `qbl-os` hay que pausar otro, pasar a Pro o usar el proyecto que ya existe.
+Por ahora las cuentas viven en el proyecto "Webs", junto a Aldia, porque las dos apps son maquetas. Cuando Aldia empiece a usarse de verdad hay que mudar QBL-OS a un proyecto propio.
 
-Con el proyecto listo:
+QBL-OS usa solo la tabla `qbl_profiles`, ya creada (`apps/readest-app/supabase/qbl/001_cuentas.sql`). La app escribe una fila cuando alguien entra a QBL-OS; Aldia no se toca.
 
-1. En **SQL Editor**, pega y ejecuta `apps/readest-app/supabase/qbl/001_cuentas.sql`.
-2. En **Authentication > URL Configuration**:
-   - **Site URL:** la dirección final de la app (por ejemplo `https://www.quebuenlibro.com`).
-   - **Redirect URLs:** agrega `https://www.quebuenlibro.com/auth/callback` y, para las vistas previas, `https://*-winchoxs-5656.vercel.app/auth/callback`.
-3. En **Authentication > Providers > Email**, deja activo el correo. El correo propio de Supabase envía pocos mensajes por hora; para muchos usuarios conviene usar SMTP propio (puede ser el mismo Amazon SES del envío a Kindle).
+Lo que falta en el panel de Supabase, proyecto "Webs":
+
+1. **Authentication > URL Configuration > Redirect URLs:** agrega `https://*-winchoxs-5656.vercel.app/**` para las vistas previas y, cuando tengas el dominio, `https://www.quebuenlibro.com/**`. No cambies el **Site URL**: es el de Aldia.
+2. **Authentication > Emails:** los correos de acceso usan la plantilla del proyecto, que es la misma de Aldia. Revisa que el texto no nombre a Aldia, o que sea neutro para las dos.
+
+Mientras compartan proyecto, quien tenga cuenta en una app puede entrar a la otra con el mismo correo, y con sesión se pueden leer las tablas generales de Aldia (monedas, productos, listas de precios).
 
 ## 2. Entrar con Google
 
@@ -33,6 +34,8 @@ En el proyecto `qbl-os` de Vercel, **Settings > Environment Variables**:
 | `NEXT_PUBLIC_QBL_ENABLE_ACCOUNTS` | `true` |
 | `NEXT_PUBLIC_SUPABASE_URL` | la **Project URL** de Supabase (Settings > API) |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | la clave **publishable** o **anon** de Supabase |
+
+Para la vista previa del PR #5 estos valores ya están en `apps/readest-app/.env.web`, así que no hace falta ponerlos en Vercel. Al unir el PR #5, las cuentas quedan activas en la app publicada.
 | `NEXT_PUBLIC_QBL_APP_URL` | la dirección final de la app |
 
 Después, vuelve a desplegar.

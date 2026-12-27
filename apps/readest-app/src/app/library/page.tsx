@@ -1,5 +1,6 @@
 'use client';
 
+import { touchQblProfile } from '@/services/qblProfile';
 import { qblTrack } from '@/services/qblAnalytics';
 import { navigateToLogin } from '@/utils/nav';
 import QblClassicBar from './components/qbl/QblClassicBar';
@@ -250,6 +251,10 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
   const { envConfig, appService } = useEnv();
   const appShellVisible = useAppShellVisible();
   const { token, user, logout } = useAuth();
+  // QBL-OS: keep the reader's row in qbl_profiles when they sign in.
+  useEffect(() => {
+    void touchQblProfile(user);
+  }, [user]);
   const {
     library: libraryBooks,
     libraryLoaded: libraryLoadedFromDisk,
