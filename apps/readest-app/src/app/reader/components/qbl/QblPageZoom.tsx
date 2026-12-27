@@ -8,6 +8,9 @@ import { saveViewSettings } from '@/helpers/settings';
 import { MAX_ZOOM_LEVEL, MIN_ZOOM_LEVEL, ZOOM_STEP } from '@/services/constants';
 import { Insets } from '@/types/misc';
 import { eventDispatcher } from '@/utils/event';
+import { getStyles } from '@/utils/style';
+import { getCurrentRendererLayout } from '@/hooks/useDuoPose';
+import { applyPageTurnAttributes } from '@/app/reader/hooks/useCapturedTurn';
 
 // Shown with the reader's toolbars: Download for every book, and for PDFs
 // and other fixed pages, whose letters the font size doesn't reach, zoom
@@ -19,7 +22,7 @@ const QblPageZoom: React.FC<{ bookKey: string; gridInsets: Insets }> = ({
   const _ = useTranslation();
   const router = useRouter();
   const { envConfig, appService } = useEnv();
-  const { getView, getViewSettings } = useReaderStore();
+  const { getView, getViewSettings, setViewSettings } = useReaderStore();
   const bookData = useBookData(bookKey);
   const viewSettings = getViewSettings(bookKey);
   const zoomLevel = Math.round(viewSettings?.zoomLevel ?? 100);
@@ -32,6 +35,24 @@ const QblPageZoom: React.FC<{ bookKey: string; gridInsets: Insets }> = ({
 
   const book = bookData?.book;
   const isFixed = !!bookData?.isFixedLayout;
+
+  // Pages or one long scroll, as on a Kindle. The choice holds for every book.
+  const setScrolled = async (scrolled: boolean) => {
+    const settings = getViewSettings(bookKey);
+    if (!settings || settings.scrolled === scrolled) return;
+    await saveViewSettings(envConfig, bookKey, 'scrolled', scrolled, false, false);
+    const view = getView(bookKey);
+    if (!view) return;
+    view.renderer.setAttribute('flow', scrolled ? 'scrolled' : 'paginated');
+    view.renderer.setAttribute(
+      'max-inline-size',
+      `${getCurrentRendererLayout(settings).maxInlineSize}px`,
+    );
+    view.renderer.setStyles?.(getStyles(settings));
+    applyPageTurnAttributes(view, settings, isFixed);
+    setViewSettings(bookKey, settings);
+  };
+  const scrolled = !!viewSettings?.scrolled;
 
   const download = async () => {
     if (!book) return;
@@ -58,6 +79,28 @@ const QblPageZoom: React.FC<{ bookKey: string; gridInsets: Insets }> = ({
       >
         ↓
       </button>
+      {!isFixed && (
+        <div className='qbl-page-mode' role='radiogroup' aria-label={_('How to read')}>
+          <button
+            type='button'
+            role='radio'
+            aria-checked={!scrolled}
+            className={scrolled ? '' : 'qbl-on'}
+            onClick={() => setScrolled(false)}
+          >
+            {_('Pages')}
+          </button>
+          <button
+            type='button'
+            role='radio'
+            aria-checked={scrolled}
+            className={scrolled ? 'qbl-on' : ''}
+            onClick={() => setScrolled(true)}
+          >
+            {_('Scroll')}
+          </button>
+        </div>
+      )}
       {isFixed && (
         <>
           <button

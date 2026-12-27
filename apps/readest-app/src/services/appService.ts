@@ -308,6 +308,12 @@ export abstract class BaseAppService implements AppService {
       settings.globalViewSettings.applyThemeToPDF = true;
       settings.qblPdfTheme = true;
     }
+    // QBL-OS: on a phone books open in continuous scroll; settings saved
+    // before that keep pages, so it is set once. The reader can switch back.
+    if (this.isMobile && !settings.qblMobileScroll && settings.globalViewSettings) {
+      settings.globalViewSettings.scrolled = true;
+      settings.qblMobileScroll = true;
+    }
     this.localBooksDir = settings.localBooksDir;
     return settings;
   }

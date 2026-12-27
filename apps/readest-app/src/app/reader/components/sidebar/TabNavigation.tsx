@@ -32,11 +32,11 @@ const TabNavigation: React.FC<{
   const getTabLabel = (tab: string) => {
     switch (tab) {
       case 'toc':
-        return _('TOC');
+        return _('Contents');
       case 'annotations':
-        return _('Annotate');
+        return _('Notes');
       case 'bookmarks':
-        return _('Bookmark');
+        return _('Bookmarks');
       case 'history':
         return _('Chat');
       default:
@@ -55,7 +55,7 @@ const TabNavigation: React.FC<{
         'eink:border-base-content eink:bg-base-100',
         appService?.hasRoundedWindow &&
           (isUiRtl ? 'rounded-window-bottom-right' : 'rounded-window-bottom-left'),
-        isMobile && 'h-[65px]',
+        isMobile && 'h-[72px]',
         besideDesktopFooter && 'eink:h-[52px]',
       )}
     >
@@ -68,7 +68,7 @@ const TabNavigation: React.FC<{
             'flex-1 m-1.5 cursor-pointer rounded-lg transition-colors duration-200',
             'eink:flex eink:items-center eink:justify-center eink:py-0',
             activeTab === tab && 'bg-base-300/85 eink-bordered',
-            isMobile ? 'p-3' : 'p-2',
+            isMobile ? 'px-3 py-1.5' : 'px-2 py-1',
           )}
           onClick={() => onTabChange(tab)}
           onKeyDown={(e) => {
@@ -91,6 +91,10 @@ const TabNavigation: React.FC<{
             ) : (
               <LuMessageSquare className='mx-auto' />
             )}
+          </div>
+          {/* QBL-OS: the tab's name under its icon, so nobody has to guess. */}
+          <div className='text-center text-[11px] leading-tight font-medium'>
+            {getTabLabel(tab)}
           </div>
         </div>
       ))}

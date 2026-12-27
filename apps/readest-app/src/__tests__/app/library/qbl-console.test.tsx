@@ -233,4 +233,19 @@ describe('QblConsole', () => {
     expect(setScopedThemeColor).toHaveBeenCalledWith('reader', 'qbl-ambar');
     expect(setScopedThemeColor).toHaveBeenCalledWith('library', 'qbl-ambar');
   });
+
+  it("credits Readest under its license, with this version's source code", () => {
+    const onShowAbout = vi.fn();
+    render(<QblConsole {...props()} onShowAbout={onShowAbout} />);
+    const credits = screen.getByRole('region', { name: 'About and credits' });
+    expect(within(credits).getByRole('link', { name: 'Readest' }).getAttribute('href')).toBe(
+      'https://github.com/readest/readest',
+    );
+    expect(within(credits).getByRole('link', { name: 'Source code' }).getAttribute('href')).toBe(
+      'https://github.com/winchoxs-pixel/qbl-os',
+    );
+    expect(credits.textContent).toContain('Bilingify LLC');
+    fireEvent.click(within(credits).getByRole('button', { name: 'About' }));
+    expect(onShowAbout).toHaveBeenCalled();
+  });
 });

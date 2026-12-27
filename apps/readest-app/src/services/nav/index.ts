@@ -12,6 +12,7 @@ import {
 import { bakeLocationsAndCfis, sortTocItems } from './locations';
 import { buildSectionFragments } from './fragments';
 import { enrichTocFromNavElements } from './enrichment';
+import { nameBareTocItems } from './qblNames';
 
 /**
  * Bound on simultaneous in-flight section reads during nav build.
@@ -72,7 +73,8 @@ export type { SectionFragment };
 //     every TOC item in a chapter pointed at the chapter's start.
 // -----------------------------------------------------------------------------
 
-export const BOOK_NAV_VERSION = 5;
+// 6: QBL-OS names chapters listed only by number.
+export const BOOK_NAV_VERSION = 6;
 
 export interface BookNavSection {
   id: string;
@@ -144,6 +146,11 @@ export const computeBookNav = async (bookDoc: BookDoc): Promise<BookNav> => {
 
   if (tocClone.length) {
     groupTocSubitems(bookDoc, tocClone);
+  }
+  if (tocClone.length) {
+    await nameBareTocItems(bookDoc, tocClone).catch((e: unknown) => {
+      console.warn('Failed to name numbered chapters:', e);
+    });
   }
 
   const bookSections = bookDoc.sections ?? [];

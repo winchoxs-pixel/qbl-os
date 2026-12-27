@@ -11,14 +11,11 @@ import { useSidebarStore } from '@/store/sidebarStore';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useParallelViewStore } from '@/store/parallelViewStore';
-import { isWebAppPlatform } from '@/services/environment';
 import { eventDispatcher } from '@/utils/event';
 import { canPairAudiobook } from '@/utils/audiobook';
-import { DOWNLOAD_READEST_URL } from '@/services/constants';
 import { getChapterSeries } from '@/services/anilist';
 import { saveViewSettings } from '@/helpers/settings';
 import { setProofreadRulesVisibility } from '@/app/reader/components/ProofreadRules';
-import { setAboutDialogVisible } from '@/components/AboutWindow';
 import useBooksManager from '../../hooks/useBooksManager';
 import { openBookDetails } from '../../utils/bookDetails';
 import MenuItem from '@/components/MenuItem';
@@ -74,14 +71,6 @@ const BookMenu: React.FC<BookMenuProps> = ({
   };
   const handleShowBookDetails = () => {
     if (bookData?.book) openBookDetails(bookData.book);
-    setIsDropdownOpen?.(false);
-  };
-  const showAboutReadest = () => {
-    setAboutDialogVisible(true);
-    setIsDropdownOpen?.(false);
-  };
-  const downloadReadest = () => {
-    window.open(DOWNLOAD_READEST_URL, '_blank');
     setIsDropdownOpen?.(false);
   };
   const handleExportAnnotations = () => {
@@ -238,187 +227,208 @@ const BookMenu: React.FC<BookMenuProps> = ({
           <hr aria-hidden='true' className='border-base-200 my-1' />
         </>
       )}
-      <MenuItem
-        label={_('Parallel Read')}
-        buttonClass={bookKeys.length > 1 ? 'lg:tooltip lg:tooltip-bottom' : ''}
-        tooltip={parallelViews.length > 0 ? _('Disable') : _('Enable')}
-        Icon={parallelViews.length > 0 && bookKeys.length > 1 ? MdCheck : undefined}
-      >
-        <ul className='max-h-60 overflow-y-auto'>
-          {getVisibleLibrary()
-            .filter((book) => !!book.downloadedAt)
-            .slice(0, 20)
-            .map((book) => (
-              <MenuItem
-                key={book.hash}
-                Icon={
-                  <BookCoverImage
-                    book={book}
-                    alt={book.title}
-                    width={56}
-                    height={80}
-                    className='aspect-auto max-h-8 max-w-4 rounded-xs shadow-md'
+      {/* QBL-OS: the reader's menu keeps Book Details in view; the rest, for
+          readers who look for it, sits under More options. */}
+      <MenuItem label={_('More options')} detailsOpen={false} buttonClass='py-2'>
+        <ul className='flex flex-col ps-1'>
+          <MenuItem
+            label={_('Parallel Read')}
+            buttonClass={bookKeys.length > 1 ? 'lg:tooltip lg:tooltip-bottom' : ''}
+            tooltip={parallelViews.length > 0 ? _('Disable') : _('Enable')}
+            Icon={parallelViews.length > 0 && bookKeys.length > 1 ? MdCheck : undefined}
+          >
+            <ul className='max-h-60 overflow-y-auto'>
+              {getVisibleLibrary()
+                .filter((book) => !!book.downloadedAt)
+                .slice(0, 20)
+                .map((book) => (
+                  <MenuItem
+                    key={book.hash}
+                    Icon={
+                      <BookCoverImage
+                        book={book}
+                        alt={book.title}
+                        width={56}
+                        height={80}
+                        className='aspect-auto max-h-8 max-w-4 rounded-xs shadow-md'
+                      />
+                    }
+                    label={book.title}
+                    labelClass='max-w-36'
+                    onClick={() => handleParallelView(book.hash)}
                   />
-                }
-                label={book.title}
-                labelClass='max-w-36'
-                onClick={() => handleParallelView(book.hash)}
-              />
+                ))}
+            </ul>
+          </MenuItem>
+          {bookKeys.length > 1 &&
+            (parallelViews.length > 0 ? (
+              <MenuItem label={_('Exit Parallel Sync')} onClick={handleUnsetParallel} />
+            ) : (
+              <MenuItem label={_('Enter Parallel Sync')} onClick={handleSetParallel} />
             ))}
+          {(settings.kosync.enabled ||
+            bookOrbitProgressSync ||
+            grimmoryProgressSync ||
+            settings.readwise.enabled ||
+            settings.hardcover.enabled ||
+            pageboundEnabled ||
+            neodbEnabled ||
+            anilistSeries ||
+            obsidianEnabled ||
+            (settings.notion.enabled &&
+              settings.notion.accessToken &&
+              settings.notion.databaseId)) && (
+            <hr aria-hidden='true' className='border-base-200 my-1' />
+          )}
+          {settings.kosync.enabled && (
+            <MenuItem label={_('KOReader Sync')} detailsOpen={false} buttonClass='py-2'>
+              <ul className='flex flex-col ps-1'>
+                <MenuItem label={_('Push Progress')} noIcon onClick={handlePushKOSync('kosync')} />
+                <MenuItem label={_('Pull Progress')} noIcon onClick={handlePullKOSync('kosync')} />
+              </ul>
+            </MenuItem>
+          )}
+          {bookOrbitProgressSync && (
+            <MenuItem label={_('BookOrbit Sync')} detailsOpen={false} buttonClass='py-2'>
+              <ul className='flex flex-col ps-1'>
+                <MenuItem
+                  label={_('Push Progress')}
+                  noIcon
+                  onClick={handlePushKOSync('bookorbit')}
+                />
+                <MenuItem
+                  label={_('Pull Progress')}
+                  noIcon
+                  onClick={handlePullKOSync('bookorbit')}
+                />
+              </ul>
+            </MenuItem>
+          )}
+          {grimmoryProgressSync && (
+            <MenuItem label={_('Grimmory Sync')} detailsOpen={false} buttonClass='py-2'>
+              <ul className='flex flex-col ps-1'>
+                <MenuItem
+                  label={_('Push Progress')}
+                  noIcon
+                  onClick={handlePushKOSync('grimmory')}
+                />
+                <MenuItem
+                  label={_('Pull Progress')}
+                  noIcon
+                  onClick={handlePullKOSync('grimmory')}
+                />
+              </ul>
+            </MenuItem>
+          )}
+          {settings.readwise.enabled && (
+            <MenuItem label={_('Readwise Sync')} detailsOpen={false} buttonClass='py-2'>
+              <ul className='flex flex-col ps-1'>
+                <MenuItem label={_('Push Highlights')} noIcon onClick={handlePushReadwise} />
+              </ul>
+            </MenuItem>
+          )}
+          {settings.notion.enabled && settings.notion.accessToken && settings.notion.databaseId && (
+            <MenuItem label={_('Notion Sync')} detailsOpen={false} buttonClass='py-2'>
+              <ul className='flex flex-col ps-1'>
+                <MenuItem label={_('Push Notes')} noIcon onClick={handlePushNotion} />
+              </ul>
+            </MenuItem>
+          )}
+          {obsidianEnabled && (
+            <MenuItem label={_('Obsidian Sync')} detailsOpen={false} buttonClass='py-2'>
+              <ul className='flex flex-col ps-1'>
+                <MenuItem label={_('Push Notes')} noIcon onClick={handlePushObsidian} />
+              </ul>
+            </MenuItem>
+          )}
+          {settings.hardcover.enabled && (
+            <MenuItem label={_('Hardcover Sync')} detailsOpen={false} buttonClass='py-2'>
+              <ul className='flex flex-col ps-1'>
+                <MenuItem label={_('Push Progress')} noIcon onClick={handlePushHardcoverProgress} />
+                <MenuItem label={_('Pull Progress')} noIcon onClick={handlePullHardcoverProgress} />
+                <MenuItem label={_('Push Notes')} noIcon onClick={handlePushHardcoverNotes} />
+                <MenuItem
+                  label={_('Link Book')}
+                  description={hardcoverLink?.title}
+                  noIcon
+                  onClick={handleLinkHardcoverBook}
+                />
+              </ul>
+            </MenuItem>
+          )}
+          {pageboundEnabled && (
+            <MenuItem label={_('Pagebound Sync')} detailsOpen={false} buttonClass='py-2'>
+              <ul className='flex flex-col ps-1'>
+                <MenuItem label={_('Push Progress')} noIcon onClick={handlePushPageboundProgress} />
+                <MenuItem
+                  label={_('Link Book')}
+                  description={pageboundLink?.title}
+                  noIcon
+                  onClick={handleLinkPageboundBook}
+                />
+              </ul>
+            </MenuItem>
+          )}
+          {neodbEnabled && (
+            <MenuItem label={_('NeoDB Sync')} detailsOpen={false} buttonClass='py-2'>
+              <ul className='flex flex-col ps-1'>
+                <MenuItem label={_('Push Progress')} noIcon onClick={handlePushNeoDBProgress} />
+                <MenuItem label={_('Push Notes')} noIcon onClick={handlePushNeoDBNotes} />
+                <MenuItem
+                  label={_('Link Book')}
+                  description={neodbLink?.title}
+                  noIcon
+                  onClick={handleLinkNeoDBBook}
+                />
+              </ul>
+            </MenuItem>
+          )}
+          {anilistSeries && (
+            <MenuItem label={_('AniList Sync')} detailsOpen={false} buttonClass='py-2'>
+              <ul className='flex flex-col ps-1'>
+                {anilistLink && (
+                  <MenuItem label={_('Push Progress')} noIcon onClick={handlePushAniListProgress} />
+                )}
+                <MenuItem
+                  label={_('Link Series')}
+                  description={anilistLink?.title}
+                  noIcon
+                  onClick={handleLinkAniListSeries}
+                />
+              </ul>
+            </MenuItem>
+          )}
+          <hr aria-hidden='true' className='border-base-200 my-1' />
+          <MenuItem label={_('Proofread')} onClick={showProofreadRulesWindow} />
+          {showPairAudiobook && (
+            <MenuItem
+              label={bookConfig?.audiobook ? _('Manage Audiobook') : _('Pair Audiobook')}
+              onClick={handleManageAudiobook}
+            />
+          )}
+          <hr aria-hidden='true' className='border-base-200 my-1' />
+          <MenuItem label={_('Export Annotations')} onClick={handleExportAnnotations} />
+          <MenuItem label={_('Import Annotations')} onClick={handleImportAnnotations} />
+          <MenuItem
+            label={_('Clear Annotations')}
+            disabled={annotationsToClear === 0}
+            onClick={handleClearAnnotations}
+          />
+          <MenuItem
+            label={_('Sort TOC by Page')}
+            Icon={isSortedTOC ? MdCheck : undefined}
+            onClick={handleToggleSortTOC}
+          />
+          {bookData?.bookDoc?.getPageThumbnail && (
+            <MenuItem
+              label={_('Show Page Thumbnails')}
+              Icon={showTOCThumbnails ? MdCheck : undefined}
+              onClick={handleToggleTOCThumbnails}
+            />
+          )}
+          <MenuItem label={_('Reload Page')} shortcut='Shift+R' onClick={handleReloadPage} />
         </ul>
       </MenuItem>
-      {bookKeys.length > 1 &&
-        (parallelViews.length > 0 ? (
-          <MenuItem label={_('Exit Parallel Sync')} onClick={handleUnsetParallel} />
-        ) : (
-          <MenuItem label={_('Enter Parallel Sync')} onClick={handleSetParallel} />
-        ))}
-      {(settings.kosync.enabled ||
-        bookOrbitProgressSync ||
-        grimmoryProgressSync ||
-        settings.readwise.enabled ||
-        settings.hardcover.enabled ||
-        pageboundEnabled ||
-        neodbEnabled ||
-        anilistSeries ||
-        obsidianEnabled ||
-        (settings.notion.enabled && settings.notion.accessToken && settings.notion.databaseId)) && (
-        <hr aria-hidden='true' className='border-base-200 my-1' />
-      )}
-      {settings.kosync.enabled && (
-        <MenuItem label={_('KOReader Sync')} detailsOpen={false} buttonClass='py-2'>
-          <ul className='flex flex-col ps-1'>
-            <MenuItem label={_('Push Progress')} noIcon onClick={handlePushKOSync('kosync')} />
-            <MenuItem label={_('Pull Progress')} noIcon onClick={handlePullKOSync('kosync')} />
-          </ul>
-        </MenuItem>
-      )}
-      {bookOrbitProgressSync && (
-        <MenuItem label={_('BookOrbit Sync')} detailsOpen={false} buttonClass='py-2'>
-          <ul className='flex flex-col ps-1'>
-            <MenuItem label={_('Push Progress')} noIcon onClick={handlePushKOSync('bookorbit')} />
-            <MenuItem label={_('Pull Progress')} noIcon onClick={handlePullKOSync('bookorbit')} />
-          </ul>
-        </MenuItem>
-      )}
-      {grimmoryProgressSync && (
-        <MenuItem label={_('Grimmory Sync')} detailsOpen={false} buttonClass='py-2'>
-          <ul className='flex flex-col ps-1'>
-            <MenuItem label={_('Push Progress')} noIcon onClick={handlePushKOSync('grimmory')} />
-            <MenuItem label={_('Pull Progress')} noIcon onClick={handlePullKOSync('grimmory')} />
-          </ul>
-        </MenuItem>
-      )}
-      {settings.readwise.enabled && (
-        <MenuItem label={_('Readwise Sync')} detailsOpen={false} buttonClass='py-2'>
-          <ul className='flex flex-col ps-1'>
-            <MenuItem label={_('Push Highlights')} noIcon onClick={handlePushReadwise} />
-          </ul>
-        </MenuItem>
-      )}
-      {settings.notion.enabled && settings.notion.accessToken && settings.notion.databaseId && (
-        <MenuItem label={_('Notion Sync')} detailsOpen={false} buttonClass='py-2'>
-          <ul className='flex flex-col ps-1'>
-            <MenuItem label={_('Push Notes')} noIcon onClick={handlePushNotion} />
-          </ul>
-        </MenuItem>
-      )}
-      {obsidianEnabled && (
-        <MenuItem label={_('Obsidian Sync')} detailsOpen={false} buttonClass='py-2'>
-          <ul className='flex flex-col ps-1'>
-            <MenuItem label={_('Push Notes')} noIcon onClick={handlePushObsidian} />
-          </ul>
-        </MenuItem>
-      )}
-      {settings.hardcover.enabled && (
-        <MenuItem label={_('Hardcover Sync')} detailsOpen={false} buttonClass='py-2'>
-          <ul className='flex flex-col ps-1'>
-            <MenuItem label={_('Push Progress')} noIcon onClick={handlePushHardcoverProgress} />
-            <MenuItem label={_('Pull Progress')} noIcon onClick={handlePullHardcoverProgress} />
-            <MenuItem label={_('Push Notes')} noIcon onClick={handlePushHardcoverNotes} />
-            <MenuItem
-              label={_('Link Book')}
-              description={hardcoverLink?.title}
-              noIcon
-              onClick={handleLinkHardcoverBook}
-            />
-          </ul>
-        </MenuItem>
-      )}
-      {pageboundEnabled && (
-        <MenuItem label={_('Pagebound Sync')} detailsOpen={false} buttonClass='py-2'>
-          <ul className='flex flex-col ps-1'>
-            <MenuItem label={_('Push Progress')} noIcon onClick={handlePushPageboundProgress} />
-            <MenuItem
-              label={_('Link Book')}
-              description={pageboundLink?.title}
-              noIcon
-              onClick={handleLinkPageboundBook}
-            />
-          </ul>
-        </MenuItem>
-      )}
-      {neodbEnabled && (
-        <MenuItem label={_('NeoDB Sync')} detailsOpen={false} buttonClass='py-2'>
-          <ul className='flex flex-col ps-1'>
-            <MenuItem label={_('Push Progress')} noIcon onClick={handlePushNeoDBProgress} />
-            <MenuItem label={_('Push Notes')} noIcon onClick={handlePushNeoDBNotes} />
-            <MenuItem
-              label={_('Link Book')}
-              description={neodbLink?.title}
-              noIcon
-              onClick={handleLinkNeoDBBook}
-            />
-          </ul>
-        </MenuItem>
-      )}
-      {anilistSeries && (
-        <MenuItem label={_('AniList Sync')} detailsOpen={false} buttonClass='py-2'>
-          <ul className='flex flex-col ps-1'>
-            {anilistLink && (
-              <MenuItem label={_('Push Progress')} noIcon onClick={handlePushAniListProgress} />
-            )}
-            <MenuItem
-              label={_('Link Series')}
-              description={anilistLink?.title}
-              noIcon
-              onClick={handleLinkAniListSeries}
-            />
-          </ul>
-        </MenuItem>
-      )}
-      <hr aria-hidden='true' className='border-base-200 my-1' />
-      <MenuItem label={_('Proofread')} onClick={showProofreadRulesWindow} />
-      {showPairAudiobook && (
-        <MenuItem
-          label={bookConfig?.audiobook ? _('Manage Audiobook') : _('Pair Audiobook')}
-          onClick={handleManageAudiobook}
-        />
-      )}
-      <hr aria-hidden='true' className='border-base-200 my-1' />
-      <MenuItem label={_('Export Annotations')} onClick={handleExportAnnotations} />
-      <MenuItem label={_('Import Annotations')} onClick={handleImportAnnotations} />
-      <MenuItem
-        label={_('Clear Annotations')}
-        disabled={annotationsToClear === 0}
-        onClick={handleClearAnnotations}
-      />
-      <MenuItem
-        label={_('Sort TOC by Page')}
-        Icon={isSortedTOC ? MdCheck : undefined}
-        onClick={handleToggleSortTOC}
-      />
-      {bookData?.bookDoc?.getPageThumbnail && (
-        <MenuItem
-          label={_('Show Page Thumbnails')}
-          Icon={showTOCThumbnails ? MdCheck : undefined}
-          onClick={handleToggleTOCThumbnails}
-        />
-      )}
-      <MenuItem label={_('Reload Page')} shortcut='Shift+R' onClick={handleReloadPage} />
-      <hr aria-hidden='true' className='border-base-200 my-1' />
-      {isWebAppPlatform() && <MenuItem label={_('Download Readest')} onClick={downloadReadest} />}
-      <MenuItem label={_('About Readest')} onClick={showAboutReadest} />
     </Menu>
   );
 };

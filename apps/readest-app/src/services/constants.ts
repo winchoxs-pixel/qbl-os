@@ -532,6 +532,8 @@ export const DEFAULT_BOOK_STYLE: BookStyle = {
 };
 
 export const DEFAULT_MOBILE_VIEW_SETTINGS: Partial<ViewSettings> = {
+  // QBL-OS: on a phone books open in one continuous scroll.
+  scrolled: true,
   fullJustification: false,
   animated: true,
   defaultFont: 'Sans-serif',

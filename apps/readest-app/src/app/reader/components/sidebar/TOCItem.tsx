@@ -3,6 +3,7 @@ import React, { useCallback } from 'react';
 import { FiBookOpen } from 'react-icons/fi';
 import { TOCItem } from '@/libs/document';
 import { useTranslation } from '@/hooks/useTranslation';
+import { bareTocNumber } from '@/services/nav/qblNames';
 import { getContentMd5 } from '@/utils/misc';
 
 const createExpanderIcon = (isExpanded: boolean) => {
@@ -100,15 +101,15 @@ const TOCItemView = React.memo<{
 }>(({ id, isFocused, flatItem, itemSize, isActive, screenPage, onToggleExpand, onItemClick }) => {
   const { item, depth } = flatItem;
   const expandable = !!item.subitems || !!flatItem.hasPages;
+  const _ = useTranslation();
+  // QBL-OS: a chapter listed only as "3." reads as "Capítulo 3".
+  const bare = bareTocNumber(item.label);
+  const label = bare ? _('Chapter {{number}}', { number: bare.toUpperCase() }) : item.label;
 
   const pageNumber =
     screenPage ??
     (item.location ? item.location.current + 1 : item.index !== undefined ? item.index + 1 : null);
-  const ariaLabel = item.label
-    ? pageNumber !== null
-      ? `${item.label}, ${pageNumber}`
-      : item.label
-    : undefined;
+  const ariaLabel = label ? (pageNumber !== null ? `${label}, ${pageNumber}` : label) : undefined;
 
   const handleToggleExpand = useCallback(
     (event: React.MouseEvent) => {
@@ -164,7 +165,7 @@ const TOCItemView = React.memo<{
           {createExpanderIcon(flatItem.isExpanded || false)}
         </button>
       )}
-      <div className='ms-2 min-w-0 break-words'>{item.label}</div>
+      <div className='ms-2 min-w-0 break-words'>{label}</div>
       {pageNumber !== null && (
         <div
           aria-hidden='true'

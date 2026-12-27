@@ -74,7 +74,7 @@ const SidebarHeader: React.FC<{
         </button>
         <Dropdown
           label={_('Book Menu')}
-          showTooltip={false}
+          showTooltip
           className={clsx(
             window.innerWidth < 640 ? 'dropdown-end' : 'dropdown-center',
             'dropdown-bottom',

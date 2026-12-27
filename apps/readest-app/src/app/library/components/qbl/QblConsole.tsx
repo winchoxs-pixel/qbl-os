@@ -9,7 +9,13 @@ import { useSettingsStore } from '@/store/settingsStore';
 import { useThemeStore } from '@/store/themeStore';
 import { saveSysSettings } from '@/helpers/settings';
 import { QBL_PHOSPHOR_THEMES, qblThemes } from '@/styles/themes';
-import { QBL_APP_NAME, QBL_SEND_TO_KINDLE_URL } from '@/services/qbl';
+import {
+  QBL_APP_NAME,
+  QBL_SEND_TO_KINDLE_URL,
+  QBL_SOURCE_URL,
+  QBL_UPSTREAM_NAME,
+  QBL_UPSTREAM_URL,
+} from '@/services/qbl';
 import QblLogo from './QblLogo';
 import { getQblCrtEffects, setQblCrtEffects } from '@/utils/qblCrt';
 import { eventDispatcher } from '@/utils/event';
@@ -50,6 +56,7 @@ interface QblConsoleProps {
   textFor?: string | null;
   /** Removes books from this browser, with their progress and notes. */
   onDeleteBooks?: (books: Book[]) => Promise<void>;
+  onShowAbout?: () => void;
 }
 
 const progressOf = (book: Book) => {
@@ -331,6 +338,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
   onImportFile,
   textFor,
   onDeleteBooks,
+  onShowAbout,
 }) => {
   const _ = useTranslation();
   const { envConfig, appService } = useEnv();
@@ -1023,6 +1031,36 @@ const QblConsole: React.FC<QblConsoleProps> = ({
           )}
         </span>
       </footer>
+
+      {/* About and credits. Readest's license (AGPL-3.0) asks for its notice
+          and for the source of this version to stay one click away. */}
+      <section className='qbl-credits' aria-label={_('About and credits')}>
+        <p>
+          {_('{{app}} is free software based on {{upstream}}.', {
+            app: QBL_APP_NAME,
+            upstream: QBL_UPSTREAM_NAME,
+          })}{' '}
+          <a href={QBL_UPSTREAM_URL} target='_blank' rel='noopener noreferrer'>
+            {QBL_UPSTREAM_NAME}
+          </a>{' '}
+          © Bilingify LLC.{' '}
+          <a
+            href='https://www.gnu.org/licenses/agpl-3.0.html'
+            target='_blank'
+            rel='noopener noreferrer'
+          >
+            {_('License AGPL-3.0')}
+          </a>
+          {' · '}
+          <a href={QBL_SOURCE_URL} target='_blank' rel='noopener noreferrer'>
+            {_('Source code')}
+          </a>
+          {' · '}
+          <button type='button' onClick={onShowAbout}>
+            {_('About')}
+          </button>
+        </p>
+      </section>
     </div>
   );
 };

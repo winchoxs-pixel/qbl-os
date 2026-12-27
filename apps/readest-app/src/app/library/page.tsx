@@ -108,7 +108,7 @@ import {
 } from '@/services/bookshelves/groupChanges';
 import { LibraryGroupByType } from '@/types/settings';
 import { BookMetadata } from '@/libs/document';
-import { AboutWindow } from '@/components/AboutWindow';
+import { AboutWindow, setAboutDialogVisible } from '@/components/AboutWindow';
 import ReadingStatsDialog from '@/components/stats/ReadingStatsDialog';
 import { VocabularyDialog } from '@/components/vocabulary/VocabularyDialog';
 import { KeyboardShortcutsHelp } from '@/components/KeyboardShortcutsHelp';
@@ -2169,6 +2169,7 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
                   (await importBooks([{ file }], getImportTargetGroupId())).importedCount > 0
                 }
                 textFor={searchParams?.get('texto')}
+                onShowAbout={() => setAboutDialogVisible(true)}
                 onDeleteBooks={async (books) => {
                   for (const book of books) await handleBookDelete('both')(book, false);
                   pushLibrary();
