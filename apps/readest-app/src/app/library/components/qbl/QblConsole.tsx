@@ -10,6 +10,7 @@ import { useThemeStore } from '@/store/themeStore';
 import { saveSysSettings } from '@/helpers/settings';
 import { QBL_PHOSPHOR_THEMES, qblThemes } from '@/styles/themes';
 import { QBL_APP_NAME, QBL_SEND_TO_KINDLE_URL } from '@/services/qbl';
+import QblLogo from './QblLogo';
 import { getQblCrtEffects, setQblCrtEffects } from '@/utils/qblCrt';
 import { eventDispatcher } from '@/utils/event';
 import { Book, BookNote } from '@/types/book';
@@ -434,14 +435,9 @@ const QblConsole: React.FC<QblConsoleProps> = ({
   return (
     <div className='qbl-console flex min-h-0 grow flex-col overflow-y-auto'>
       <header className='flex flex-wrap items-center gap-x-7 gap-y-3 px-4 pt-4 sm:px-7'>
-        <div className='flex items-baseline gap-3'>
-          <h1 className='qbl-head text-5xl leading-none tracking-wider'>{QBL_APP_NAME}</h1>
-          <div className='text-neutral-content text-xs leading-snug'>
-            Qué buen libro
-            <br />
-            {_('Library')}
-          </div>
-        </div>
+        <h1 className='m-0 leading-none'>
+          <QblLogo title={QBL_APP_NAME} className='h-11 w-auto sm:h-12' />
+        </h1>
         <nav aria-label={_('Sections')} className='flex flex-1 flex-wrap gap-1.5'>
           {tabs.map(({ key, num, label, onClick }) => (
             <button

@@ -2257,6 +2257,28 @@
   background: var(--color-base-100);
 }
 
+/* The QBL·OS logotype: ink in the text color, the bookmark and "·OS" in
+   the brand red. Phosphor skins draw it all in their own phosphor. */
+.qbl-logo {
+  display: block;
+}
+.qbl-logo .qbl-logo-ink {
+  fill: currentColor;
+}
+.qbl-logo .qbl-logo-accent {
+  fill: #e90011;
+}
+:root[data-theme^='qbl-verde-'] .qbl-logo .qbl-logo-accent,
+:root[data-theme^='qbl-ambar-'] .qbl-logo .qbl-logo-accent,
+:root[data-theme^='qbl-hielo-'] .qbl-logo .qbl-logo-accent {
+  fill: currentColor;
+}
+:root:not([data-qbl-crt='off'])[data-theme^='qbl-verde-'] .qbl-logo,
+:root:not([data-qbl-crt='off'])[data-theme^='qbl-ambar-'] .qbl-logo,
+:root:not([data-qbl-crt='off'])[data-theme^='qbl-hielo-'] .qbl-logo {
+  filter: drop-shadow(0 0 4px currentColor);
+}
+
 /* Clay (qbl-claro): the console without the terminal. A sans-serif face,
    rounded airy cards and the palette of orange, terracotta, rust, brown,
    cream yellow, cream, sand and taupe. What is chosen or featured carries an
@@ -2285,14 +2307,8 @@
   font-weight: 600;
   letter-spacing: -0.01em;
 }
-:root[data-theme^='qbl-claro-'] .qbl-console h1.qbl-head {
-  font-size: 2rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  background: var(--qbl-deep);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+:root:is([data-theme^='qbl-claro-'], [data-theme^='qbl-papel-']) .qbl-logo .qbl-logo-ink {
+  fill: #4d0c00;
 }
 :root[data-theme^='qbl-claro-'] .qbl-num {
   font-weight: 700;

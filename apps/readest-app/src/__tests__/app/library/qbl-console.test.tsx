@@ -93,6 +93,13 @@ describe('QblConsole', () => {
     expect(within(rows[0]!).getByText('50%')).toBeTruthy();
   });
 
+  it('shows the QBL-OS logo as the page title', () => {
+    render(<QblConsole {...props()} />);
+    expect(
+      screen.getByRole('heading', { level: 1 }).querySelector('svg')?.getAttribute('aria-label'),
+    ).toBe('QBL-OS');
+  });
+
   it('filters by reading status and search', () => {
     render(<QblConsole {...props()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Finished (1)' }));
