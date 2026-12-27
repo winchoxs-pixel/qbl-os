@@ -3529,5 +3529,7 @@
   "About": "Acerca de",
   "Menu": "Menú",
   "Got it": "Entendido",
-  "Tap the text or Menu to see the options: font, index, pages or scroll.": "Toca el texto o Menú para ver las opciones: letra, índice, páginas o scroll."
+  "Tap the text or Menu to see the options: font, index, pages or scroll.": "Toca el texto o Menú para ver las opciones: letra, índice, páginas o scroll.",
+  "Comic": "Cómic",
+  "Comic mode: the pages keep their colours and fit the screen": "Modo cómic: las páginas mantienen sus colores y se ajustan a la pantalla"
 }

@@ -1,4 +1,10 @@
 import clsx from 'clsx';
+import {
+  comicPageSettings,
+  detectComic,
+  isQblComic,
+  useQblComicStore,
+} from '@/store/qblComicStore';
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -244,17 +250,22 @@ const FoliateViewer: React.FC<{
   const { applyEinkMode } = useEinkMode();
   const bookData = getBookData(bookKey);
   const viewState = getViewState(bookKey);
+  const comicDetected = useQblComicStore((s) => s.detected[bookKey]);
+  const setComicDetected = useQblComicStore((s) => s.setDetected);
   const viewSettings = getViewSettings(bookKey);
   // PDF theme colors reach the canvas through CanvasRenderingContext2D.filter,
   // which WebKit (Safari, every iPhone browser) lacks. There QBL-OS tints the
   // page with CSS instead: blended over the skin's background in a light skin,
   // inverted and blended in a dark one, so the page still takes the skin.
+  // A comic keeps its own colours (QBL-OS comic mode).
   const getPageViewSettings = (vs: ViewSettings): ViewSettings =>
-    appService?.supportsCanvasContext2DFilter
-      ? vs
-      : vs.applyThemeToPDF && bookData?.book?.format === 'PDF'
-        ? { ...vs, applyThemeToPDF: false, overrideColor: true, invertImgColorInDark: true }
-        : vs;
+    isQblComic(bookKey, vs)
+      ? comicPageSettings(vs)
+      : appService?.supportsCanvasContext2DFilter
+        ? vs
+        : vs.applyThemeToPDF && bookData?.book?.format === 'PDF'
+          ? { ...vs, applyThemeToPDF: false, overrideColor: true, invertImgColorInDark: true }
+          : vs;
 
   const viewRef = useRef<FoliateView | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -1630,7 +1641,36 @@ const FoliateViewer: React.FC<{
     viewSettings?.contrast,
     viewSettings?.hideScrollbar,
     viewSettings?.isEink,
+    viewSettings?.qblComic,
+    comicDetected,
   ]);
+
+  // QBL-OS comic mode: find out whether the book is made of pictures, and on
+  // a phone fit a comic's page to the width of the screen.
+  useEffect(() => {
+    let cancelled = false;
+    detectComic(bookData?.book?.format, bookDoc)
+      .then((isComic) => {
+        if (!cancelled) setComicDetected(bookKey, isComic);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bookKey, bookDoc]);
+
+  const isComic = isQblComic(bookKey, viewSettings);
+  useEffect(() => {
+    const renderer = viewRef.current?.renderer;
+    if (!renderer || bookDoc.rendition?.layout !== 'pre-paginated') return;
+    const narrow = !!appService?.isMobile || window.innerWidth < 768;
+    const zoom =
+      isComic && narrow && !viewSettings?.scrolled ? 'fit-width' : viewSettings?.zoomMode;
+    if (zoom) renderer.setAttribute('zoom', zoom);
+    document.getElementById(`gridcell-${bookKey}`)?.classList.toggle('qbl-comic', isComic);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isComic, viewSettings?.scrolled, viewSettings?.zoomMode, bookKey]);
 
   // A finger on the margins around the pages scrolls the book too.
   useEffect(() => {

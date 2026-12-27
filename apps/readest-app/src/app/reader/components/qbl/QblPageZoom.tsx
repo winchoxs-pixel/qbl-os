@@ -11,6 +11,7 @@ import { eventDispatcher } from '@/utils/event';
 import { getStyles } from '@/utils/style';
 import { getCurrentRendererLayout } from '@/hooks/useDuoPose';
 import { applyPageTurnAttributes } from '@/app/reader/hooks/useCapturedTurn';
+import { isQblComic, useQblComicStore } from '@/store/qblComicStore';
 
 // Shown with the reader's toolbars: Download for every book, and for PDFs
 // and other fixed pages, whose letters the font size doesn't reach, zoom
@@ -53,6 +54,13 @@ const QblPageZoom: React.FC<{ bookKey: string; gridInsets: Insets }> = ({
     setViewSettings(bookKey, settings);
   };
   const scrolled = !!viewSettings?.scrolled;
+
+  // Comic mode: on by itself for books of pictures, switchable by hand.
+  useQblComicStore((s) => s.detected[bookKey]);
+  const comic = isFixed && isQblComic(bookKey, viewSettings);
+  const toggleComic = () => {
+    saveViewSettings(envConfig, bookKey, 'qblComic', !comic, true, true);
+  };
 
   const download = async () => {
     if (!book) return;
@@ -128,9 +136,18 @@ const QblPageZoom: React.FC<{ bookKey: string; gridInsets: Insets }> = ({
           >
             +
           </button>
+          <button
+            type='button'
+            aria-pressed={comic}
+            className={comic ? 'qbl-on' : ''}
+            title={_('Comic mode: the pages keep their colours and fit the screen')}
+            onClick={toggleComic}
+          >
+            {_('Comic')}
+          </button>
         </>
       )}
-      {book?.format === 'PDF' && (
+      {book?.format === 'PDF' && !comic && (
         <button
           type='button'
           className='qbl-page-zoom-text'

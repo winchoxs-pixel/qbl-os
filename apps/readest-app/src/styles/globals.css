@@ -2432,6 +2432,15 @@
   font-weight: 600;
 }
 
+/* Comic mode: a neutral grey round the pages, not the skin's colour. */
+.qbl-comic {
+  background-color: #2b2b2b !important;
+}
+.qbl-page-zoom button.qbl-on {
+  background: var(--color-primary);
+  color: var(--color-primary-content);
+}
+
 .qbl-page-mode {
   display: flex;
   padding: 2px;
