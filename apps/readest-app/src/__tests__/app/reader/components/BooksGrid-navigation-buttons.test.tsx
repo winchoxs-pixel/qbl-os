@@ -60,6 +60,9 @@ vi.mock('@/app/reader/hooks/usePageOverflow', () => ({ usePageOverflow: () => fa
 vi.doMock('@/app/reader/components/footerbar/FooterBar', () => ({ default: h.footer }));
 vi.doMock('@/app/reader/components/annotator/Annotator', () => ({ default: h.annotator }));
 vi.doMock('@/app/reader/components/FootnotePopup', () => ({ default: h.footnote }));
+// QBL-OS's own reader controls have their tests; here they stay out of the way.
+vi.doMock('@/app/reader/components/qbl/QblPageZoom', () => ({ default: () => null }));
+vi.doMock('@/app/reader/components/qbl/QblReaderPeek', () => ({ default: () => null }));
 vi.doMock('@/app/reader/components/handwriting/HandwritingOverlay', () => ({
   default: h.handwriting,
 }));

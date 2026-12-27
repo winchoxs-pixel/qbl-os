@@ -35,6 +35,7 @@ import {
 import { isForcedMobileLayout } from '../utils/mobileLayout';
 import FoliateViewer from './FoliateViewer';
 import QblPageZoom from './qbl/QblPageZoom';
+import QblReaderPeek from './qbl/QblReaderPeek';
 import SectionInfo from './SectionInfo';
 import HeaderBar from './HeaderBar';
 import FooterBar from './footerbar/FooterBar';
@@ -434,6 +435,11 @@ const BookCellInner: React.FC<BookCellProps> = ({
       {hoveredBookKey === bookKey && (
         <QblPageZoom bookKey={bookKey} gridInsets={chromeGridInsets} />
       )}
+      <QblReaderPeek
+        bookKey={bookKey}
+        gridInsets={chromeGridInsets}
+        onGoToLibrary={onGoToLibrary}
+      />
       <FooterBar
         bookKey={bookKey}
         bookFormat={book.format}
