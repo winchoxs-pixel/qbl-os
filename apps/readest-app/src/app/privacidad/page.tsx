@@ -24,7 +24,7 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: 'Qué guardamos si creas una cuenta',
     body: [
-      'La cuenta es gratis y sirve para enviar libros a tu lector y compartirlos. Al crearla guardamos tu correo electrónico, tu nombre si entras con Google, la fecha en que te registraste y la fecha de tu última entrada.',
+      'La cuenta es gratis y sirve para enviar libros a tu lector y compartirlos. Al crearla guardamos tu correo electrónico, tu clave cifrada (nadie puede leerla), la fecha en que te registraste y la fecha de tu última entrada.',
       'No guardamos tus libros ni lo que lees en tu cuenta.',
     ],
   },
@@ -50,7 +50,7 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: 'Con quién trabajamos',
     body: [
-      'Supabase guarda las cuentas. Vercel aloja la aplicación. PostHog recibe las estadísticas anónimas. Amazon Web Services entrega los correos de envío. Google, si eliges entrar con Google. Cada uno trata los datos solo para prestar su servicio, y algunos están fuera de Chile.',
+      'Supabase guarda las cuentas. Vercel aloja la aplicación. PostHog recibe las estadísticas anónimas. Amazon Web Services entrega los correos de envío. Cada uno trata los datos solo para prestar su servicio, y algunos están fuera de Chile.',
     ],
   },
   {

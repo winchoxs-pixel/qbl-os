@@ -1,6 +1,6 @@
 # Cuentas gratis de QBL-OS
 
-Leer no pide cuenta. La cuenta, gratis, se pide al enviar un libro a un lector o al compartir. Se entra con Google o con un enlace que llega al correo.
+Leer no pide cuenta. La cuenta, gratis, se pide al enviar un libro a un lector o al compartir. Se entra con correo y clave, sin Google ni otras cuentas. La sesión queda abierta en el equipo hasta que la persona la cierre, así que no hay que entrar cada vez.
 
 Mientras falten los pasos de abajo, la app sigue sin cuentas: el botón de cuenta no aparece y la página de inicio de sesión lleva a la biblioteca.
 
@@ -12,18 +12,20 @@ QBL-OS usa solo la tabla `qbl_profiles`, ya creada (`apps/readest-app/supabase/q
 
 Lo que falta en el panel de Supabase, proyecto "Webs":
 
-1. **Authentication > URL Configuration > Redirect URLs:** agrega `https://*-winchoxs-5656.vercel.app/**` para las vistas previas y, cuando tengas el dominio, `https://www.quebuenlibro.com/**`. No cambies el **Site URL**: es el de Aldia.
+1. **Authentication > URL Configuration > Redirect URLs:** `https://*-winchoxs-5656.vercel.app/**` ya está agregada (27 de diciembre de 2026) para las vistas previas. Cuando tengas el dominio, agrega `https://www.quebuenlibro.com/**`. No cambies el **Site URL**: es el de Aldia.
 2. **Authentication > Emails:** los correos de acceso usan la plantilla del proyecto, que es la misma de Aldia. Revisa que el texto no nombre a Aldia, o que sea neutro para las dos.
 
 Mientras compartan proyecto, quien tenga cuenta en una app puede entrar a la otra con el mismo correo, y con sesión se pueden leer las tablas generales de Aldia (monedas, productos, listas de precios).
 
-## 2. Entrar con Google
+## 2. Correo y clave
 
-1. Entra a Google Cloud Console con tu cuenta y crea un proyecto (por ejemplo "QBL-OS").
-2. En **APIs y servicios > Pantalla de consentimiento de OAuth**, elige "Externo", pon el nombre QBL-OS, tu correo de contacto y el enlace a `/privacidad`.
-3. En **Credenciales > Crear credenciales > ID de cliente de OAuth**, tipo "Aplicación web".
-4. En **URI de redireccionamiento autorizados**, pega la que muestra Supabase en **Authentication > Providers > Google** (termina en `/auth/v1/callback`).
-5. Copia el **ID de cliente** y el **Secreto** en esa misma pantalla de Supabase, y activa Google.
+No hace falta configurar nada más: "Webs" ya tiene activo el ingreso con correo, que es el que usa Aldia.
+
+- Al registrarse, Supabase manda un correo para confirmar la dirección (si la confirmación está activa en **Authentication > Sign In / Providers > Email**). El enlace vuelve a QBL-OS gracias a la dirección permitida del paso 1.
+- "¿Olvidaste tu contraseña?" manda un enlace que abre la pantalla para poner una clave nueva.
+- La sesión se guarda en el navegador y se renueva sola. Se cierra solo con "Cerrar sesión" o al borrar los datos del navegador.
+
+Entrar con Face ID o la huella (llaves de acceso) queda para una etapa posterior.
 
 ## 3. Vercel
 
@@ -35,14 +37,13 @@ En el proyecto `qbl-os` de Vercel, **Settings > Environment Variables**:
 | `NEXT_PUBLIC_SUPABASE_URL` | la **Project URL** de Supabase (Settings > API) |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | la clave **publishable** o **anon** de Supabase |
 
-Para la vista previa del PR #5 estos valores ya están en `apps/readest-app/.env.web`, así que no hace falta ponerlos en Vercel. Al unir el PR #5, las cuentas quedan activas en la app publicada.
 | `NEXT_PUBLIC_QBL_APP_URL` | la dirección final de la app |
 
-Después, vuelve a desplegar.
+Para la vista previa del PR #5 los tres primeros ya están en `apps/readest-app/.env.web`, así que no hace falta ponerlos en Vercel. Al unir el PR #5, las cuentas quedan activas en la app publicada. Si cambias algo en Vercel, vuelve a desplegar.
 
 ## Qué guarda
 
-Supabase guarda el correo, el nombre si entras con Google y las fechas de registro y de última entrada. La tabla `qbl_profiles` agrega la fecha en que se aceptó la privacidad y si la persona quiere novedades. Los libros, el progreso y las notas siguen solo en el navegador.
+Supabase guarda el correo, la clave cifrada y las fechas de registro y de última entrada. La tabla `qbl_profiles` agrega la fecha en que se aceptó la privacidad y si la persona quiere novedades. Los libros, el progreso y las notas siguen solo en el navegador.
 
 La política de privacidad está en `/privacidad`. Es un borrador: completa lo que está entre corchetes y conviene que la revise un abogado antes de abrir las cuentas.
 

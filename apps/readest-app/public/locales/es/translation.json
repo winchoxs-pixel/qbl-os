@@ -3548,5 +3548,7 @@
   "Sign out": "Cerrar sesión",
   "Free account": "Cuenta gratis",
   "Anonymous statistics: on": "Estadísticas anónimas: sí",
-  "Anonymous statistics: off": "Estadísticas anónimas: no"
+  "Anonymous statistics: off": "Estadísticas anónimas: no",
+  "Your free account": "Tu cuenta gratis",
+  "Your session stays open on this device until you sign out.": "Tu sesión queda abierta en este equipo hasta que cierres sesión."
 }
