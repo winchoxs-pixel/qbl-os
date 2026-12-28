@@ -27,6 +27,16 @@ No hace falta configurar nada más: "Webs" ya tiene activo el ingreso con correo
 
 Entrar con Face ID o la huella (llaves de acceso) queda para una etapa posterior.
 
+## 2b. Correos de cuenta con Brevo
+
+«Webs» no tiene remitente propio: el de Supabase solo envía a miembros de la organización y pocos por hora. Con Brevo (gratis hasta 300 correos al día) llegan a cualquiera. Como «Webs» es compartido, este remitente también envía los correos de Aldia.
+
+1. Crea una cuenta gratis en Brevo.
+2. En **Remitentes, dominios e IP dedicadas > Dominios**, agrega `quebuenlibro.com` y copia los registros DNS que te da Brevo en donde administras el dominio. Espera a que Brevo lo marque como autenticado. Sin esto, los correos suelen caer en spam.
+3. En **SMTP y API > SMTP**, anota el servidor (`smtp-relay.brevo.com`, puerto `587`) y el usuario SMTP, y crea una **clave SMTP**.
+4. En Supabase, proyecto «Webs», **Authentication > Emails > SMTP Settings**: activa **Enable custom SMTP** y llena el correo remitente (por ejemplo `cuentas@quebuenlibro.com`), el nombre del remitente, el servidor, el puerto, el usuario SMTP y la clave SMTP. Guarda.
+5. Supabase limita los correos por hora en **Authentication > Rate Limits**; con Brevo puedes subirlo si hace falta.
+
 ## 3. Vercel
 
 En el proyecto `qbl-os` de Vercel, **Settings > Environment Variables**:
