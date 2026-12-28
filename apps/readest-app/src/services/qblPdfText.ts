@@ -239,6 +239,11 @@ type PdfDocument = {
 
 const loadPdfJs = async (): Promise<PdfJs> => {
   await import('@pdfjs/pdf.min.mjs');
+  // The same worker the reader uses: on older Safari (iPhone) the plain
+  // pdf.js 6 worker fails without a polyfill and every page comes back
+  // empty, so the text could not be taken out of any PDF there.
+  const { configurePDFWorker } = await import('@/libs/document');
+  await configurePDFWorker();
   const pdfjs = (globalThis as unknown as { pdfjsLib: PdfJs }).pdfjsLib;
   const src = pdfjs.GlobalWorkerOptions.workerSrc;
   if (!src || src === './pdf.worker.mjs') {
