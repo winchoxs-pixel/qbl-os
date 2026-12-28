@@ -3,12 +3,13 @@ import {
   applyCustomTheme,
   CustomTheme,
   customThemeToTheme,
-  QBL_PHOSPHOR_THEMES,
+  QBL_READING_THEME,
+  qblThemes,
   Theme,
   themes,
   ThemeScope,
 } from '@/styles/themes';
-import { getQblCrtEffects, setQblCrtEffects } from '@/utils/qblCrt';
+import { getQblWarmth, setQblWarmth } from '@/utils/qblWarmth';
 import { useEnv } from '@/context/EnvContext';
 import { useThemeStore } from '@/store/themeStore';
 import { resolveThemeIsDarkMode } from '@/utils/ambientLight';
@@ -101,9 +102,9 @@ const ThemePanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset
   const [transparentImageBackground, setTransparentImageBackground] = useState(
     !!viewSettings.transparentImageBackground,
   );
-  // QBL-OS: scanlines and glow apply to the phosphor skins, on any page.
-  const [qblCrtEffects, setQblCrtEffectsState] = useState(getQblCrtEffects);
-  const isPhosphorTheme = QBL_PHOSPHOR_THEMES.includes(themeColor);
+  // QBL-OS: the warm light tints the warm-ink reading page.
+  const [qblWarmth, setQblWarmthState] = useState(getQblWarmth);
+  const isWarmInk = themeColor === QBL_READING_THEME;
   const [editTheme, setEditTheme] = useState<CustomTheme | null>(null);
   const [customThemes, setCustomThemes] = useState<Theme[]>([]);
   const [showCustomThemeEditor, setShowCustomThemeEditor] = useState(false);
@@ -607,7 +608,10 @@ const ThemePanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset
               data-setting-id='settings.color.themeMode'
             />
             <ThemeColorSelector
-              themes={themes.concat(customThemes)}
+              themes={(typeof window !== 'undefined' && window.__READEST_IS_EINK
+                ? themes.filter((theme) => theme.name === 'contrast')
+                : qblThemes
+              ).concat(customThemes)}
               themeColor={themeColor}
               isDarkMode={scopedIsDarkMode}
               onThemeColorChange={(color) => setScopedThemeColor(themeScope, color)}
@@ -618,19 +622,25 @@ const ThemePanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset
           </div>
 
           <label
-            data-setting-id='settings.color.qblCrtEffects'
+            data-setting-id='settings.color.qblWarmth'
             className={clsx(
-              'flex items-center justify-between px-4',
-              isPhosphorTheme ? 'cursor-pointer' : 'cursor-not-allowed opacity-50',
+              'flex items-center justify-between gap-4 px-4',
+              !isWarmInk && 'cursor-not-allowed opacity-50',
             )}
           >
-            <SettingLabel>{_('Scanlines and Glow')}</SettingLabel>
-            <Toggle
-              checked={qblCrtEffects}
-              disabled={!isPhosphorTheme}
-              onChange={() => {
-                setQblCrtEffects(!qblCrtEffects);
-                setQblCrtEffectsState(!qblCrtEffects);
+            <SettingLabel>{_('Warm light')}</SettingLabel>
+            <input
+              type='range'
+              min={0}
+              max={100}
+              value={qblWarmth}
+              disabled={!isWarmInk}
+              aria-label={_('Warm light')}
+              className='range range-xs max-w-48 flex-1'
+              onChange={(event) => {
+                const value = Number(event.target.value);
+                setQblWarmth(value);
+                setQblWarmthState(value);
               }}
             />
           </label>
