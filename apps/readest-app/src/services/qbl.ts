@@ -1,3 +1,4 @@
+import { getAppOrigin } from '@/utils/basePath';
 /**
  * QBL-OS: the free library and reader of Qué buen libro, built on Readest.
  *
@@ -25,7 +26,7 @@ export const isQblAccountsEnabled = () => {
 /** The address people get when someone shares QBL-OS or a book from it. */
 export const qblAppUrl = () =>
   process.env['NEXT_PUBLIC_QBL_APP_URL'] ||
-  (typeof window !== 'undefined' ? window.location.origin : 'https://www.quebuenlibro.com');
+  (typeof window !== 'undefined' ? getAppOrigin() : 'https://www.quebuenlibro.com/qbl-os');
 
 // Amazon's page for sending a file to a Kindle from the browser.
 export const QBL_SEND_TO_KINDLE_URL = 'https://www.amazon.com/sendtokindle';

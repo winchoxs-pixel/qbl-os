@@ -1,7 +1,7 @@
 {
   "name": "QBL-OS",
   "short_name": "QBL-OS",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#f3efdf",
   "theme_color": "#f3efdf",
@@ -9,15 +9,16 @@
   "description": "Biblioteca y lector de libros de Qué buen libro. Software libre basado en Readest.",
   "icons": [
     {
-      "src": "/icon.png",
+      "src": "icon.png",
       "type": "image/png",
       "sizes": "512x512"
     },
     {
-      "src": "/icon-192.png",
+      "src": "icon-192.png",
       "type": "image/png",
       "sizes": "192x192"
     }
   ],
-  "splash_pages": null
+  "splash_pages": null,
+  "scope": "./"
 }

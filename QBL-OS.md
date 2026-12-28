@@ -29,5 +29,11 @@ Desde diciembre de 2026, este repositorio modifica Readest así:
 2. En **Root Directory** elige `apps/readest-app`. El archivo `vercel.json` de esa carpeta
    ya define la instalación y la compilación web (`pnpm setup-vendors && pnpm build-web`).
 3. Despliega. Cada rama y cada pull request reciben su propia vista previa.
-4. Para el dominio, en **Settings > Domains** agrega por ejemplo `biblioteca.quebuenlibro.com`
-   y, si es otro, define `NEXT_PUBLIC_QBL_SITE_URL` con esa dirección.
+4. QBL-OS vive en `https://www.quebuenlibro.com/qbl-os`. La app se compila bajo la ruta
+   `/qbl-os` (`NEXT_PUBLIC_BASE_PATH` en `.env.web`), y el sitio de Qué buen libro
+   (repositorio `quebuenlibro-web`) reenvía esa ruta con dos `rewrites` en su `vercel.json`
+   hacia `https://qbl-os.vercel.app/qbl-os`. No hace falta tocar el DNS.
+   Las direcciones propias de Vercel también responden bajo `/qbl-os`, y su raíz lleva ahí.
+5. En Supabase, agrega `https://www.quebuenlibro.com/qbl-os/**` en **Redirect URLs**.
+6. La versión web no instala trabajador sin conexión: Serwist no funciona con la compilación
+   Turbopack que usa Vercel (igual que antes de este cambio).

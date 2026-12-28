@@ -7,6 +7,7 @@ import { AppService } from '@/types/system';
 import { windowNeedsClientOutline } from '@/utils/window';
 import { transitionAway } from '@/utils/viewTransition';
 import { isQblAccountsEnabled } from '@/services/qbl';
+import { getAppPathname, withBasePath } from '@/utils/basePath';
 
 // Labels handed out whose windows are not created yet, so two overlapping
 // launches that read the same window list do not pick the same label.
@@ -128,7 +129,8 @@ const getReaderUrl = (bookIds: string[], queryParams?: string) => {
 };
 
 /** Open the reader in a new browser tab. False when the browser blocked it. */
-export const openReaderTab = (bookIds: string[]) => !!window.open(getReaderUrl(bookIds), '_blank');
+export const openReaderTab = (bookIds: string[]) =>
+  !!window.open(withBasePath(getReaderUrl(bookIds)), '_blank');
 
 export const navigateToReader = (
   router: ReturnType<typeof useRouter>,
@@ -144,14 +146,14 @@ export const navigateToReader = (
 export const navigateToLogin = (router: ReturnType<typeof useRouter>) => {
   // QBL-OS: no sign-in page until QBL-OS has accounts of its own.
   if (!isQblAccountsEnabled()) return;
-  const pathname = window.location.pathname;
+  const pathname = getAppPathname();
   const search = window.location.search;
   const currentPath = pathname !== '/auth' ? pathname + search : '/';
   router.push(`/auth?redirect=${encodeURIComponent(currentPath)}`);
 };
 
 export const navigateToHardcoverConnect = (router: ReturnType<typeof useRouter>) => {
-  const redirect = encodeURIComponent(window.location.pathname + window.location.search);
+  const redirect = encodeURIComponent(getAppPathname() + window.location.search);
   router.push(`/hardcover/connect?redirect=${redirect}`);
 };
 
@@ -211,8 +213,7 @@ export const navigateToLibrary = (
   // `start_url: "/"` or direct root visits) so updating query params does not
   // switch App Router segments from `src/app/page.tsx` to `src/app/library/page.tsx`
   // and unmount open menus or the bookshelf.
-  const pathname =
-    typeof window !== 'undefined' && window.location.pathname === '/' ? '/' : '/library';
+  const pathname = typeof window !== 'undefined' && getAppPathname() === '/' ? '/' : '/library';
   router.replace(`${pathname}${queryParams ? `?${queryParams}` : ''}`, navOptions);
 };
 
@@ -242,14 +243,14 @@ export const redirectToLibrary = () => {
 };
 
 export const navigateToResetPassword = (router: ReturnType<typeof useRouter>) => {
-  const pathname = window.location.pathname;
+  const pathname = getAppPathname();
   const search = window.location.search;
   const currentPath = pathname !== '/auth' ? pathname + search : '/';
   router.push(`/auth/recovery?redirect=${encodeURIComponent(currentPath)}`);
 };
 
 export const navigateToUpdatePassword = (router: ReturnType<typeof useRouter>) => {
-  const pathname = window.location.pathname;
+  const pathname = getAppPathname();
   const search = window.location.search;
   const currentPath = pathname !== '/auth' ? pathname + search : '/';
   router.push(`/auth/update?redirect=${encodeURIComponent(currentPath)}`);

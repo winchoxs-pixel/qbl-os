@@ -7,9 +7,10 @@ import { EnvProvider } from '@/context/EnvContext';
 import Providers from '@/components/Providers';
 
 import '../styles/globals.css';
+import { withBasePath } from '@/utils/basePath';
 
 // QBL-OS is served from Qué buen libro's own address; a deploy can set another.
-const url = process.env['NEXT_PUBLIC_QBL_SITE_URL'] || 'https://biblioteca.quebuenlibro.com/';
+const url = process.env['NEXT_PUBLIC_QBL_SITE_URL'] || 'https://www.quebuenlibro.com/qbl-os/';
 const title = 'QBL-OS · Biblioteca y lector de Qué buen libro';
 const description =
   'Guarda, ordena y lee tus libros EPUB y PDF en el navegador, gratis y sin instalar nada. ' +
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
   },
   description,
   generator: 'Next.js',
-  manifest: '/manifest.json',
+  manifest: withBasePath('/manifest.json'),
   keywords: ['epub', 'pdf', 'libros', 'lector', 'biblioteca', 'qbl-os', 'pwa'],
   authors: [
     {
@@ -35,8 +36,8 @@ export const metadata: Metadata = {
     },
   ],
   icons: {
-    icon: [{ url: '/icon.png' }, { url: '/favicon.ico' }],
-    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180' }],
+    icon: [{ url: withBasePath('/icon.png') }, { url: withBasePath('/favicon.ico') }],
+    apple: [{ url: withBasePath('/apple-touch-icon.png'), sizes: '180x180' }],
   },
   appleWebApp: {
     capable: true,
@@ -146,7 +147,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {shouldInjectRuntimeConfig ? (
           <>
             <meta name='theme-color' content='#ffffff' />
-            <Script src='/runtime-config.js' strategy='beforeInteractive' />
+            <Script src={withBasePath('/runtime-config.js')} strategy='beforeInteractive' />
           </>
         ) : null}
         {shouldInjectDevHmrPatch ? (

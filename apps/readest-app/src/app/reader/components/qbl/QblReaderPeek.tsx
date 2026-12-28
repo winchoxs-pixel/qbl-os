@@ -4,6 +4,7 @@ import { useReaderStore } from '@/store/readerStore';
 import { useSidebarStore } from '@/store/sidebarStore';
 import { useTranslation } from '@/hooks/useTranslation';
 import { Insets } from '@/types/misc';
+import { withBasePath } from '@/utils/basePath';
 
 const HINT_KEY = 'qblMenuHintSeen';
 const NARROW = 768;
@@ -119,7 +120,7 @@ const QblReaderPeek: React.FC<{
           aria-label={_('Go to Library')}
           onClick={onGoToLibrary}
         >
-          <img src='/qbl-icon.svg' alt='' className='h-6 w-6 rounded-[5px]' />
+          <img src={withBasePath('/qbl-icon.svg')} alt='' className='h-6 w-6 rounded-[5px]' />
         </button>
         <button type='button' onClick={openIndex}>
           {_('Contents')}

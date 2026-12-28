@@ -19,6 +19,7 @@ import { eventDispatcher } from '@/utils/event';
 import { navigateToReader } from '@/utils/nav';
 import { getLocale } from '@/utils/misc';
 import SourceLine from './SourceLine';
+import { getAppPathname } from '@/utils/basePath';
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -160,7 +161,7 @@ const VocabularyDetail: React.FC<VocabularyDetailProps> = ({ entry, onBack, onOp
   const openInBook = (hash: string, cfi: string) => {
     onOpenBook?.();
     // A mounted reader doesn't re-init on router.push, so switch the book in place.
-    if (window.location.pathname.startsWith('/reader')) {
+    if (getAppPathname().startsWith('/reader')) {
       eventDispatcher.dispatch('open-book-in-reader', { bookHash: hash, cfi });
       return;
     }

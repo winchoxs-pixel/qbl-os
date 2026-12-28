@@ -6,6 +6,7 @@ import { useEnv } from '@/context/EnvContext';
 import { useTranslation } from '@/hooks/useTranslation';
 import { parseWebViewInfo } from '@/utils/ua';
 import { handleGlobalError } from '@/utils/error';
+import { withBasePath } from '@/utils/basePath';
 
 interface ErrorPageProps {
   error: Error & { digest?: string };
@@ -27,7 +28,7 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
   }, [appService, error]);
 
   const handleGoHome = () => {
-    window.location.href = '/library';
+    window.location.href = withBasePath('/library');
   };
 
   const handleGoBack = () => {

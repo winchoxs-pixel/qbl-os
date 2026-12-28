@@ -1,6 +1,7 @@
 import type { AppService } from '@/types/system';
 import type { Book } from '@/types/book';
 import { QBL_MAIL_MAX_BYTES, isQblMailRecipient } from '@/utils/qblMail';
+import { withBasePath } from '@/utils/basePath';
 
 // The e-readers QBL-OS knows how to reach. Kindle and PocketBook take books
 // by mail; Kobo and the rest get the file to download.
@@ -42,7 +43,7 @@ export interface QblMailStatus {
 /** Whether this deployment can send mail, and from which address. */
 export const getQblMailStatus = async (): Promise<QblMailStatus> => {
   try {
-    const response = await fetch('/api/qbl/send');
+    const response = await fetch(withBasePath('/api/qbl/send'));
     if (!response.ok) return { enabled: false, from: null };
     return (await response.json()) as QblMailStatus;
   } catch {
@@ -68,7 +69,7 @@ export const sendBookByMail = async (
   const { file, filename, mimeType } = await appService.openBookFile(book);
   if (file.size > QBL_MAIL_MAX_BYTES) return 'too-large';
   try {
-    const response = await fetch('/api/qbl/send', {
+    const response = await fetch(withBasePath('/api/qbl/send'), {
       method: 'POST',
       headers: {
         'content-type': mimeType,

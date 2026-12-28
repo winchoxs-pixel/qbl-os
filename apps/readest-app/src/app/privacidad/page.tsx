@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { withBasePath } from '@/utils/basePath';
 
 export const metadata: Metadata = {
   title: 'Privacidad · QBL-OS',
@@ -71,7 +72,7 @@ export default function PrivacyPage() {
   return (
     <main className='bg-base-100 text-base-content min-h-screen overflow-y-auto px-5 py-8'>
       <article className='mx-auto flex max-w-2xl flex-col gap-6'>
-        <a href='/library' className='text-sm underline'>
+        <a href={withBasePath('/library')} className='text-sm underline'>
           ← Volver a la biblioteca
         </a>
         <h1 className='text-2xl font-bold'>Política de privacidad de QBL-OS</h1>

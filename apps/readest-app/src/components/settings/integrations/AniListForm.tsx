@@ -11,6 +11,7 @@ import { assertAniListAvailable } from '@/services/anilist/AniListClient';
 import { beginAniListWebSignIn, signInToAniList } from '@/services/anilist/anilistOAuth';
 import SubPageHeader from '../SubPageHeader';
 import { BoxedList, SettingsSwitchRow, Tips } from '../primitives';
+import { getAppPathname } from '@/utils/basePath';
 
 interface AniListFormProps {
   onBack: () => void;
@@ -30,7 +31,7 @@ const AniListForm: React.FC<AniListFormProps> = ({ onBack }) => {
       await assertAniListAvailable();
       if (isWebAppPlatform()) {
         // The page leaves for AniList; /anilist-callback finishes the sign-in.
-        const returnPath = window.location.pathname + window.location.search;
+        const returnPath = getAppPathname() + window.location.search;
         window.location.assign(beginAniListWebSignIn(returnPath));
         return;
       }

@@ -42,6 +42,7 @@ import TranslationToggler from './TranslationToggler';
 import DuoBookModeToggler from './DuoBookModeToggler';
 import ViewMenu from './ViewMenu';
 import SyncInfoDialog from './SyncInfoDialog';
+import { withBasePath } from '@/utils/basePath';
 
 interface HeaderBarProps {
   bookKey: string;
@@ -329,7 +330,7 @@ const HeaderBar: React.FC<HeaderBarProps> = ({
                 className='btn btn-ghost flex h-8 min-h-8 shrink-0 items-center gap-1.5 px-1'
                 onClick={onGoToLibrary}
               >
-                <img src='/qbl-icon.svg' alt='' className='h-6 w-6 rounded-[5px]' />
+                <img src={withBasePath('/qbl-icon.svg')} alt='' className='h-6 w-6 rounded-[5px]' />
                 <span className='hidden text-sm font-semibold sm:inline'>{_('Library')}</span>
               </button>
             )}

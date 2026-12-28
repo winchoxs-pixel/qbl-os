@@ -3,6 +3,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { type TranslationFunc, useTranslation } from '@/hooks/useTranslation';
 import type { GiftCardFace, GiftTier } from '@/types/gift';
+import { withBasePath } from '@/utils/basePath';
 
 export const giftTierName = (tier: GiftTier, _: TranslationFunc) =>
   tier === 'pro' ? _('Pro') : _('Plus');
@@ -346,7 +347,7 @@ const GiftCard: React.FC<GiftCardProps> = ({
             {/* The Readest icon, set on the cloth like a pasted cover picture. Its
                 transparent margin is taken back so the cover keeps its height. */}
             <Image
-              src='/icon.png'
+              src={withBasePath('/icon.png')}
               alt=''
               width={64}
               height={64}

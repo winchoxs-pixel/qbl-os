@@ -164,6 +164,7 @@ import ImageContextMenu from './ImageContextMenu';
 import TableViewer from './TableViewer';
 import ExternalLinkConfirm from './ExternalLinkConfirm';
 import { getTTSMiniPlayerClearance } from '../utils/ttsMiniPlayerPosition';
+import { getAppPathname } from '@/utils/basePath';
 
 declare global {
   interface Window {
@@ -1382,8 +1383,7 @@ const FoliateViewer: React.FC<{
       // Only applies to the primary book — first id in the route's `ids` —
       // so parallel views don't all jump to the same CFI.
       const cfiParam = searchParams?.get('cfi');
-      const idsParam =
-        searchParams?.get('ids') ?? window.location.pathname.split('/reader/')[1] ?? '';
+      const idsParam = searchParams?.get('ids') ?? getAppPathname().split('/reader/')[1] ?? '';
       const primaryId = idsParam.split(BOOK_IDS_SEPARATOR).filter(Boolean)[0];
       const thisId = bookKey.split('-')[0];
       const overrideLocation = !currentCfi && cfiParam && primaryId === thisId ? cfiParam : null;

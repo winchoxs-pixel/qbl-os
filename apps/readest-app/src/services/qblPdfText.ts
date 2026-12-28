@@ -1,6 +1,7 @@
 import type { Book } from '@/types/book';
 import type { AppService } from '@/types/system';
 import type { EpubChapter } from '@/services/send/conversion/types';
+import { withBasePath } from '@/utils/basePath';
 
 // "Read as text" for a PDF: its text, without the page layout, as an EPUB that
 // the reader shows like any book (font size, margins, skin colors). A PDF made
@@ -241,7 +242,7 @@ const loadPdfJs = async (): Promise<PdfJs> => {
   const pdfjs = (globalThis as unknown as { pdfjsLib: PdfJs }).pdfjsLib;
   const src = pdfjs.GlobalWorkerOptions.workerSrc;
   if (!src || src === './pdf.worker.mjs') {
-    pdfjs.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs/pdf.worker.min.mjs';
+    pdfjs.GlobalWorkerOptions.workerSrc = withBasePath('/vendor/pdfjs/pdf.worker.min.mjs');
   }
   return pdfjs;
 };
@@ -273,9 +274,9 @@ export const pdfToTextEpub = async (
   const pdfjs = await loadPdfJs();
   const task = pdfjs.getDocument({
     data: new Uint8Array(await file.arrayBuffer()),
-    cMapUrl: '/vendor/pdfjs/cmaps/',
+    cMapUrl: withBasePath('/vendor/pdfjs/cmaps/'),
     cMapPacked: true,
-    standardFontDataUrl: '/vendor/pdfjs/standard_fonts/',
+    standardFontDataUrl: withBasePath('/vendor/pdfjs/standard_fonts/'),
     isEvalSupported: false,
   });
   const pdf = await task.promise;

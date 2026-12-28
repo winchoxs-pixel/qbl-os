@@ -8,6 +8,7 @@ import { navigateToLibrary, navigateToReader, showLibraryWindow } from '@/utils/
 import { eventDispatcher } from '@/utils/event';
 import { partialMD5 } from '@/utils/md5';
 import { decodeFileUrlPath, shouldOpenTransient } from '@/helpers/openWith';
+import { getAppPathname } from '@/utils/basePath';
 
 /**
  * Handle "Open with Readest" file imports. Consumes the `app-incoming-url`
@@ -153,7 +154,7 @@ export function useOpenWithBooks() {
       // A mounted reader doesn't re-init on router.push, so switch its book in
       // place, as a widget link does. Checked only now: on a cold start "open
       // last books" can mount the reader while this file was loading (#8019).
-      if (window.location.pathname.startsWith('/reader')) {
+      if (getAppPathname().startsWith('/reader')) {
         eventDispatcher.dispatch('open-book-in-reader', { bookHash: reachable[0] });
       } else {
         navigateToReader(router, reachable);

@@ -33,6 +33,7 @@ import {
   saveReaderAddress,
   sendBookByMail,
 } from '@/services/qblSend';
+import { withBasePath } from '@/utils/basePath';
 
 /**
  * QBL-OS console: the library as a retro terminal, from the QBL-OS design.
@@ -1155,7 +1156,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
             {_('About')}
           </button>
           {' · '}
-          <a href='/privacidad'>{_('Privacy')}</a>
+          <a href={withBasePath('/privacidad')}>{_('Privacy')}</a>
           {' · '}
           <button
             type='button'

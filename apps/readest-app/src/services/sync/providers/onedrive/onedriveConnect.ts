@@ -19,6 +19,7 @@ import { beginWebOneDriveRedirect, clearWebOneDriveToken } from './webAuthCodeFl
 import type { OAuthClientConfig } from '@/services/sync/providers/oauth/oauthFlow';
 import type { TokenSet } from '@/services/sync/providers/oauth/tokenEndpoint';
 import type { FetchFn } from './OneDriveProvider';
+import { getAppPathname } from '@/utils/basePath';
 
 const resolveFetch = (): FetchFn =>
   (isTauriAppPlatform() ? tauriFetch : globalThis.fetch) as unknown as FetchFn;
@@ -55,7 +56,7 @@ export const runOneDriveConnect = async (): Promise<ConnectOneDriveResult> => {
     if (!clientId) throw new Error('OneDrive is not configured for the web build');
     beginWebOneDriveRedirect({
       clientId,
-      returnPath: window.location.pathname + window.location.search,
+      returnPath: getAppPathname() + window.location.search,
     });
     return new Promise<ConnectOneDriveResult>(() => {});
   }

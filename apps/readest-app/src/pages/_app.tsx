@@ -4,6 +4,7 @@ import { EnvProvider } from '@/context/EnvContext';
 import Providers from '@/components/Providers';
 
 import '../styles/globals.css';
+import { withBasePath } from '@/utils/basePath';
 
 function MyApp({ Component, pageProps }: AppProps) {
   return (
@@ -29,7 +30,7 @@ function MyApp({ Component, pageProps }: AppProps) {
         <meta name='format-detection' content='telephone=no' />
         <meta name='mobile-web-app-capable' content='yes' />
         <meta name='theme-color' content='white' />
-        <link rel='manifest' href='/manifest.json' />
+        <link rel='manifest' href={withBasePath('/manifest.json')} />
       </Head>
       <EnvProvider>
         <Providers>

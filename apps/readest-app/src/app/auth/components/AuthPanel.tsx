@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { useTranslation } from '@/hooks/useTranslation';
 import { type OAuthProvider } from './ProviderLogin';
 import EmailPasswordAuth from './EmailPasswordAuth';
+import { withBasePath } from '@/utils/basePath';
 
 interface AuthPanelProps {
   supabaseClient: SupabaseClient;
@@ -20,7 +21,13 @@ export default function AuthPanel({ supabaseClient, redirectTo }: AuthPanelProps
   return (
     <div className='flex w-full max-w-sm flex-col items-center gap-6'>
       <div className='flex flex-col items-center gap-3 text-center'>
-        <Image src='/icon.png' alt='' width={56} height={56} className='eink-bordered rounded-xl' />
+        <Image
+          src={withBasePath('/icon.png')}
+          alt=''
+          width={56}
+          height={56}
+          className='eink-bordered rounded-xl'
+        />
         <div>
           <h1 className='text-xl font-semibold tracking-tight'>{_('Your free account')}</h1>
           <p className='text-base-content/70 mt-1.5 text-sm leading-relaxed'>
@@ -40,7 +47,7 @@ export default function AuthPanel({ supabaseClient, redirectTo }: AuthPanelProps
           {_('Your session stays open on this device until you sign out.')}
         </span>
         {_('By creating your account you accept the')}{' '}
-        <a href='/privacidad' className='underline'>
+        <a href={withBasePath('/privacidad')} className='underline'>
           {_('privacy policy')}
         </a>
         .

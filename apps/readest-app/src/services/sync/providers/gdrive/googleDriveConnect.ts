@@ -24,6 +24,7 @@ import {
   type ConnectGoogleDriveResult,
 } from './connectGoogleDrive';
 import type { FetchFn } from './GoogleDriveProvider';
+import { getAppPathname } from '@/utils/basePath';
 
 const resolveFetch = (): FetchFn =>
   (isTauriAppPlatform() ? tauriFetch : globalThis.fetch) as unknown as FetchFn;
@@ -65,7 +66,7 @@ export const runGoogleDriveConnect = async (): Promise<ConnectGoogleDriveResult>
       clientId: webClientId,
       scope: DRIVE_FILE_SCOPE,
       redirectUri: webDriveRedirectUri(),
-      returnPath: window.location.pathname + window.location.search,
+      returnPath: getAppPathname() + window.location.search,
     });
     return new Promise<ConnectGoogleDriveResult>(() => {});
   }

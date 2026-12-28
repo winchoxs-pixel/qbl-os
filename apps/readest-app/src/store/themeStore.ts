@@ -29,6 +29,7 @@ import { SystemSettings } from '@/types/settings';
 import type { DuoFoldState } from '@/utils/bridge';
 import { Insets } from '@/types/misc';
 import { RecordedScreenInsets, RecordedScreenInsetsBySize } from '@/utils/insets';
+import { getAppPathname } from '@/utils/basePath';
 
 declare global {
   interface Window {
@@ -238,7 +239,7 @@ const resolveScopedTheme = (
  * auth) shares the library scope so no route paints a third look.
  */
 export const getThemeScopeForPath = (pathname?: string): ThemeScope => {
-  const path = pathname ?? (typeof window !== 'undefined' ? window.location.pathname : '');
+  const path = pathname ?? (typeof window !== 'undefined' ? getAppPathname() : '');
   return path.startsWith('/reader') ? 'reader' : 'library';
 };
 

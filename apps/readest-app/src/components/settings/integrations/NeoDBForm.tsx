@@ -11,6 +11,7 @@ import { beginNeoDBWebSignIn, revokeNeoDBToken, signInToNeoDB } from '@/services
 import type { NeoDBSettings } from '@/types/settings';
 import SubPageHeader from '../SubPageHeader';
 import { BoxedList, SectionTitle, SettingsSwitchRow } from '../primitives';
+import { getAppPathname } from '@/utils/basePath';
 
 interface NeoDBFormProps {
   onBack: () => void;
@@ -73,7 +74,7 @@ const NeoDBForm: React.FC<NeoDBFormProps> = ({ onBack }) => {
     connect('oauth', async (server) => {
       if (!isWebAppPlatform()) return signInToNeoDB(server);
       // The page leaves for the server; /neodb-callback finishes the sign-in.
-      const returnPath = window.location.pathname + window.location.search;
+      const returnPath = getAppPathname() + window.location.search;
       window.location.assign(await beginNeoDBWebSignIn(server, returnPath));
       return new Promise<never>(() => {});
     });
