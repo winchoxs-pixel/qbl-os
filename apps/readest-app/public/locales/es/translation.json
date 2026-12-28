@@ -3550,5 +3550,6 @@
   "Anonymous statistics: on": "Estadísticas anónimas: sí",
   "Anonymous statistics: off": "Estadísticas anónimas: no",
   "Your free account": "Tu cuenta gratis",
-  "Your session stays open on this device until you sign out.": "Tu sesión queda abierta en este equipo hasta que cierres sesión."
+  "Your session stays open on this device until you sign out.": "Tu sesión queda abierta en este equipo hasta que cierres sesión.",
+  "This email already has an account. Sign in with your password.": "Ese correo ya tiene una cuenta. Inicia sesión con tu contraseña."
 }

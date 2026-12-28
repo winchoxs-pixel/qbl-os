@@ -103,6 +103,10 @@ export default function EmailPasswordAuth({
           options: { emailRedirectTo: redirectTo },
         });
         if (error) setError(error.message);
+        // Supabase answers a sign-up for an email that already has an account
+        // with a user that has no identities, and sends no email.
+        else if (user && !session && user.identities?.length === 0)
+          setError(_('This email already has an account. Sign in with your password.'));
         else if (user && !session) setMessage(_('Check your email for the confirmation link'));
       } else if (view === 'magic_link') {
         const { error } = await supabaseClient.auth.signInWithOtp({

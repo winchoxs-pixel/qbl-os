@@ -4,7 +4,7 @@
  * open on the device.
  */
 
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
@@ -38,5 +38,29 @@ describe('QBL-OS account panel', () => {
     expect(
       queryByText('Your session stays open on this device until you sign out.'),
     ).not.toBeNull();
+  });
+});
+
+describe('QBL-OS sign-up with an email that already has an account', () => {
+  test('says to sign in instead of waiting for an email', async () => {
+    const signUp = vi.fn(async () => ({
+      data: { user: { id: 'u1', identities: [] }, session: null },
+      error: null,
+    }));
+    const view = render(
+      <AuthPanel
+        supabaseClient={{ auth: { signUp } } as unknown as SupabaseClient}
+        onProviderSignIn={vi.fn()}
+      />,
+    );
+    fireEvent.click(view.getByText("Don't have an account? Sign up"));
+    fireEvent.change(view.getByLabelText('Email address'), { target: { value: 'a@b.cl' } });
+    fireEvent.change(view.getByLabelText('Create a Password'), {
+      target: { value: 'secreta123' },
+    });
+    fireEvent.submit(view.container.querySelector('form')!);
+    await view.findByText('This email already has an account. Sign in with your password.');
+    expect(signUp).toHaveBeenCalled();
+    expect(view.queryByText('Check your email for the confirmation link')).toBeNull();
   });
 });
