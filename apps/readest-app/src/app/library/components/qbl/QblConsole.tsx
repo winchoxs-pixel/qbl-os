@@ -495,6 +495,9 @@ const QblConsole: React.FC<QblConsoleProps> = ({
       qblTrack('pdf_converted', {
         ok: false,
         reason: (error as { code?: string }).code ?? 'error',
+        // Only the kind of error (TypeError, InvalidPDFException…), to tell
+        // apart where it fails; never the file or its text.
+        error: (error as { name?: string }).name ?? 'unknown',
       });
       eventDispatcher.dispatch('toast', {
         type: 'error',
