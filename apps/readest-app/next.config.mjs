@@ -155,6 +155,18 @@ const nextConfig = {
   },
   async rewrites() {
     return [
+      // foliate-js loads pdf.js files from /vendor/pdfjs at the site root
+      // (packages/foliate-js/pdf.js); serve them there from under the base too.
+      // The Qué buen libro site forwards the same path to this deployment.
+      ...(basePath
+        ? [
+            {
+              source: '/vendor/pdfjs/:path*',
+              destination: `${basePath}/vendor/pdfjs/:path*`,
+              basePath: false,
+            },
+          ]
+        : []),
       {
         source: '/reader/:ids',
         destination: '/reader?ids=:ids',

@@ -5,6 +5,7 @@ import type {
   LibrarySearchWorkerResponse,
   LibrarySearchWorkerResult,
 } from '@/utils/librarySearchWorkerProtocol';
+import { withBasePath } from '@/utils/basePath';
 
 type SearchPayload = Omit<LibrarySearchWorkerRequest['payload'], 'id'>;
 
@@ -45,7 +46,7 @@ export const createLibrarySearchWorker = () => {
 
   const getWorker = () => {
     if (worker) return worker;
-    worker = new Worker('/workers/library-search.worker.js', { type: 'module' });
+    worker = new Worker(withBasePath('/workers/library-search.worker.js'), { type: 'module' });
     worker.onmessage = (event: MessageEvent<LibrarySearchWorkerResponse>) => {
       const request = cleanupRequest(event.data.id);
       if (!request) return;
