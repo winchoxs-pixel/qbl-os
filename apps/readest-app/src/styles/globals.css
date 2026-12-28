@@ -2256,11 +2256,14 @@
     flex-wrap: wrap;
     align-items: center;
   }
+  .qbl-tools .qbl-search {
+    flex: 1 1 240px;
+  }
 }
 .qbl-search {
   display: flex;
   min-height: 44px;
-  flex: 1 1 240px;
+  flex: none;
   align-items: center;
   gap: 8px;
   padding: 0 14px;
@@ -2372,10 +2375,10 @@
   color: var(--color-neutral-content);
   font-size: 20px;
 }
-.qbl-books > li.qbl-on {
-  background: var(--color-base-200);
-}
 @media (min-width: 768px) {
+  .qbl-books > li.qbl-on {
+    background: var(--color-base-200);
+  }
   .qbl-books {
     overflow: hidden;
     border: 1px solid var(--qbl-line);
