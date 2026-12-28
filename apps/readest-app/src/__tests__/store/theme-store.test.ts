@@ -400,15 +400,24 @@ describe('themeStore', () => {
     test('sets data-theme attribute when localStorage has themeMode and themeColor', () => {
       localStorage.setItem('themeMode', 'dark');
       localStorage.setItem('themeColor', 'sepia');
-      loadDataTheme();
+      loadDataTheme('reader');
       expect(document.documentElement.getAttribute('data-theme')).toBe('sepia-dark');
+    });
+
+    test('QBL-OS: the library keeps Clay while the reader uses its own theme', () => {
+      localStorage.setItem('themeMode', 'dark');
+      localStorage.setItem('themeColor', 'qbl-tinta');
+      loadDataTheme('library');
+      expect(document.documentElement.getAttribute('data-theme')).toBe('qbl-claro-dark');
+      loadDataTheme('reader');
+      expect(document.documentElement.getAttribute('data-theme')).toBe('qbl-tinta-dark');
     });
 
     test('sets light theme in auto mode when system prefers light', () => {
       localStorage.setItem('themeMode', 'auto');
       localStorage.setItem('themeColor', 'default');
       // jsdom matchMedia mock returns matches: false by default (from vitest.setup.ts)
-      loadDataTheme();
+      loadDataTheme('reader');
       expect(document.documentElement.getAttribute('data-theme')).toBe('default-light');
     });
 

@@ -8,8 +8,8 @@ import { useEnv } from '@/context/EnvContext';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useThemeStore } from '@/store/themeStore';
+import type { ThemeMode } from '@/styles/themes';
 import { saveSysSettings } from '@/helpers/settings';
-import { QBL_PHOSPHOR_THEMES, qblThemes } from '@/styles/themes';
 import {
   QBL_APP_NAME,
   QBL_SEND_TO_KINDLE_URL,
@@ -18,8 +18,7 @@ import {
   QBL_UPSTREAM_URL,
   qblAppUrl,
 } from '@/services/qbl';
-import QblLogo from './QblLogo';
-import { getQblCrtEffects, setQblCrtEffects } from '@/utils/qblCrt';
+import { getQblWarmth, setQblWarmth } from '@/utils/qblWarmth';
 import { eventDispatcher } from '@/utils/event';
 import { Book, BookNote } from '@/types/book';
 import type { AppService } from '@/types/system';
@@ -36,10 +35,10 @@ import {
 import { withBasePath } from '@/utils/basePath';
 
 /**
- * QBL-OS console: the library as a retro terminal, from the QBL-OS design.
- * It shows Readest's own library (the same books, progress and notes) and
- * hands every real job back to the library page: importing, opening the
- * reader, the book details dialog and the settings dialog.
+ * QBL-OS library: a simple page over Readest's own library (the same books,
+ * progress and notes). It hands every real job back to the library page:
+ * importing, opening the reader, the book details dialog and the settings
+ * dialog. Day and night come from the theme's light and dark palettes.
  */
 
 type Tab = 'books' | 'saved';
@@ -77,10 +76,13 @@ const statusOf = (book: Book): Exclude<Filter, 'all'> => {
   return 'unread';
 };
 
-// A retro glyph like [►]; the light skin draws it as a small badge.
-const Ico = ({ children }: { children: React.ReactNode }) => (
-  <span className='qbl-ico'>{children}</span>
-);
+// A book with no cover art gets a tile in one of Clay's warm tones.
+const COVER_TONES = ['#bc7145', '#764c21', '#da8d5d', '#753212', '#8a6a4a', '#a0522d'];
+const coverTone = (hash: string) =>
+  COVER_TONES[[...hash].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % COVER_TONES.length]!;
+
+// With this few books, a search and filters only take room from the books.
+const TOOLS_FROM = 4;
 
 const formatDate = (ms?: number) =>
   ms ? new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '—';
@@ -190,7 +192,7 @@ const SendDialog: React.FC<SendDialogProps> = ({
         className='qbl-box qbl-dialog'
         onClick={(event) => event.stopPropagation()}
       >
-        <h2 className='qbl-head m-0 text-3xl font-normal'>{_('Download or send')}</h2>
+        <h2 className='m-0 text-xl font-bold'>{_('Download or send')}</h2>
         <p className='m-0 text-sm font-semibold'>{book.title}</p>
 
         <div role='radiogroup' aria-label={_('Your reader')} className='flex flex-wrap gap-2'>
@@ -239,7 +241,6 @@ const SendDialog: React.FC<SendDialogProps> = ({
               disabled={!addressOk || sending}
               onClick={send}
             >
-              <Ico>[↑]</Ico>{' '}
               {sending
                 ? _('Sending…')
                 : reader === 'kindle'
@@ -265,7 +266,7 @@ const SendDialog: React.FC<SendDialogProps> = ({
               )}
             </p>
             <button type='button' className='qbl-btn qbl-primary' onClick={openKindlePage}>
-              <Ico>[↑]</Ico> {_('Download and open Send to Kindle')}
+              {_('Download and open Send to Kindle')}
             </button>
           </>
         )}
@@ -295,7 +296,7 @@ const SendDialog: React.FC<SendDialogProps> = ({
           )}
           onClick={onDownload}
         >
-          <Ico>[↓]</Ico> {_('Download to this computer')}
+          {_('Download to this computer')}
         </button>
         <button type='button' className='qbl-chip self-end' onClick={onClose}>
           {_('Close')}
@@ -331,7 +332,7 @@ const DeleteDialog: React.FC<DeleteDialogProps> = ({ books, onConfirm, onClose }
         className='qbl-box qbl-dialog'
         onClick={(event) => event.stopPropagation()}
       >
-        <h2 className='qbl-head m-0 text-2xl font-normal'>{title}</h2>
+        <h2 className='m-0 text-xl font-bold'>{title}</h2>
         <p className='m-0 text-sm'>
           {_(
             'They leave this browser with their reading progress and notes. This cannot be undone; the original files on your computer stay as they are.',
@@ -342,7 +343,7 @@ const DeleteDialog: React.FC<DeleteDialogProps> = ({ books, onConfirm, onClose }
             {_('Cancel')}
           </button>
           <button type='button' className='qbl-btn qbl-danger' onClick={onConfirm}>
-            <Ico>[×]</Ico> {_('Delete')}
+            {_('Delete')}
           </button>
         </div>
       </div>
@@ -371,18 +372,18 @@ const QblConsole: React.FC<QblConsoleProps> = ({
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [toDelete, setToDelete] = useState<Book[] | null>(null);
   const { settings } = useSettingsStore();
-  const { getScopedTheme, setScopedThemeColor } = useThemeStore();
+  const { getScopedTheme, setScopedThemeMode } = useThemeStore();
   const [tab, setTab] = useState<Tab>('books');
   const [filter, setFilter] = useState<Filter>('all');
   const [sort, setSort] = useState<Sort>('recent');
   const [query, setQuery] = useState('');
   const [selectedHash, setSelectedHash] = useState<string | null>(null);
+  const [bookSheetOpen, setBookSheetOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [statsOff, setStatsOff] = useState(() => qblStatsOff());
-  const [crtEffects, setCrtEffects] = useState(getQblCrtEffects);
+  const [warmth, setWarmth] = useState(getQblWarmth);
   const [saved, setSaved] = useState<SavedPassage[] | null>(null);
   const [sendFor, setSendFor] = useState<Book | null>(null);
-  const sortRef = useRef<HTMLDivElement>(null);
-  const tableRef = useRef<HTMLDivElement>(null);
   const asideRef = useRef<HTMLElement>(null);
 
   const library = useMemo(() => books.filter((book) => !book.deletedAt), [books]);
@@ -391,19 +392,20 @@ const QblConsole: React.FC<QblConsoleProps> = ({
     for (const book of library) result[statusOf(book)]++;
     return result;
   }, [library]);
+  const showTools = library.length >= TOOLS_FROM;
 
   const rows = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = showTools ? query.trim().toLowerCase() : '';
     const list = library.filter(
       (book) =>
-        (filter === 'all' || statusOf(book) === filter) &&
+        (!showTools || filter === 'all' || statusOf(book) === filter) &&
         (!q || `${book.title} ${book.author}`.toLowerCase().includes(q)),
     );
     if (sort === 'title') list.sort((a, b) => a.title.localeCompare(b.title));
     else if (sort === 'author') list.sort((a, b) => a.author.localeCompare(b.author));
     else list.sort((a, b) => b.updatedAt - a.updatedAt);
     return list;
-  }, [library, filter, sort, query]);
+  }, [library, filter, sort, query, showTools]);
 
   const selected =
     library.find((book) => book.hash === selectedHash) ?? rows[0] ?? library[0] ?? null;
@@ -414,6 +416,18 @@ const QblConsole: React.FC<QblConsoleProps> = ({
         .sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null,
     [library],
   );
+
+  // Escape closes whichever sheet is open.
+  useEffect(() => {
+    if (!bookSheetOpen && !accountOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setBookSheetOpen(false);
+      setAccountOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [bookSheetOpen, accountOpen]);
 
   // Saved passages are the highlights and excerpts kept in each book's notes.
   useEffect(() => {
@@ -443,11 +457,17 @@ const QblConsole: React.FC<QblConsoleProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, appService, library]);
 
-  const currentSkin = getScopedTheme('library').themeColor;
-  const pickSkin = (name: string) => {
-    qblTrack('skin_changed', { skin: name });
-    setScopedThemeColor('reader', name);
-    setScopedThemeColor('library', name);
+  // Day, night or the device's own setting, for the screens and for reading.
+  const screensMode = getScopedTheme('library').themeMode;
+  const readingMode = getScopedTheme('reader').themeMode;
+  const modes: { key: ThemeMode; label: string }[] = [
+    { key: 'light', label: _('Day') },
+    { key: 'dark', label: _('Night') },
+    { key: 'auto', label: _('Automatic') },
+  ];
+  const pickMode = (scope: 'library' | 'reader', mode: ThemeMode) => {
+    qblTrack('look_changed', { scope, mode });
+    setScopedThemeMode(scope, mode);
   };
 
   const readAs = async (book: Book, scrolled: boolean) => {
@@ -471,7 +491,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
   const textTitle = (book: Book) => `${book.title} ${_('(EPUB)')}`;
 
   // A PDF turned into an EPUB: its text, without the page layout, as a book
-  // of its own in the library, where the font size and the skin apply and
+  // of its own in the library, where the font size and the look apply and
   // from where it can be read, downloaded or sent.
   const readAsText = async (book: Book) => {
     if (!appService || !onImportFile || textBusy) return;
@@ -495,6 +515,9 @@ const QblConsole: React.FC<QblConsoleProps> = ({
       qblTrack('pdf_converted', {
         ok: false,
         reason: (error as { code?: string }).code ?? 'error',
+        // Only the kind of error (TypeError, InvalidPDFException…), to tell
+        // apart where it fails; never the file or its text.
+        error: (error as { name?: string }).name ?? 'unknown',
       });
       eventDispatcher.dispatch('toast', {
         type: 'error',
@@ -527,15 +550,6 @@ const QblConsole: React.FC<QblConsoleProps> = ({
     if (pdf) void readAsText(pdf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [textFor, library.length]);
-
-  const openReaderTab = () => {
-    if (lastRead) onOpenBook(lastRead);
-    else
-      eventDispatcher.dispatch('toast', {
-        type: 'info',
-        message: _('Pick a book in the library to start reading.'),
-      });
-  };
 
   // Reading needs no account; sending to a reader and sharing ask for one.
   const signedIn = () => {
@@ -573,41 +587,17 @@ const QblConsole: React.FC<QblConsoleProps> = ({
     }
   };
 
-  const statusLabel = (status: Exclude<Filter, 'all'>) =>
-    status === 'finished' ? _('FINISHED') : status === 'reading' ? _('READING') : _('UNREAD');
+  const statusText = (book: Book) => {
+    const status = statusOf(book);
+    if (status === 'finished') return _('finished');
+    if (status === 'unread') return _('not started');
+    return `${progressOf(book)}%`;
+  };
 
-  const tabs = [
-    { key: 'books', num: '1', label: _('BOOKS'), onClick: () => setTab('books') },
-    { key: 'reader', num: '2', label: _('READER'), onClick: openReaderTab },
-    { key: 'saved', num: '3', label: _('SAVED'), onClick: () => setTab('saved') },
-    { key: 'settings', num: '4', label: _('SETTINGS'), onClick: onOpenSettings },
-  ];
-
-  const steps = [
-    {
-      num: '001',
-      icon: '(+)',
-      label: _('Add'),
-      note: _('Drag a book here or pick one · EPUB, PDF, MOBI, CBZ, TXT…'),
-      onClick: onImport,
-    },
-    {
-      num: '002',
-      icon: '(►)',
-      label: _('Read'),
-      note: selected ? selected.title : _('pick a book'),
-      onClick: () => selected && onOpenBook(selected),
-      disabled: !selected,
-    },
-    {
-      num: '003',
-      icon: '(↓)',
-      label: _('Download or send'),
-      note: _('to your computer, Kindle or other reader'),
-      onClick: () => selected && setSendFor(selected),
-      disabled: !selected,
-    },
-  ];
+  const pickBook = (book: Book) => {
+    setSelectedHash(book.hash);
+    setBookSheetOpen(true);
+  };
 
   const filters: { key: Filter; label: string }[] = [
     { key: 'all', label: _('All') },
@@ -622,116 +612,242 @@ const QblConsole: React.FC<QblConsoleProps> = ({
     { key: 'author', label: _('Author') },
   ];
 
+  const initial = (account?.email ?? '?').trim().charAt(0).toUpperCase();
+  const addButton = (className?: string) => (
+    <button type='button' className={clsx('qbl-btn qbl-warm', className)} onClick={onImport}>
+      + {_('Add book')}
+    </button>
+  );
+
   return (
     <div className='qbl-console flex min-h-0 grow flex-col overflow-y-auto'>
-      <header className='flex flex-wrap items-center gap-x-7 gap-y-3 px-4 pt-4 sm:px-7'>
-        <h1 className='m-0 leading-none'>
-          <QblLogo title={QBL_APP_NAME} className='h-11 w-auto sm:h-12' />
-        </h1>
-        <nav aria-label={_('Sections')} className='flex flex-1 flex-wrap gap-1.5'>
-          {tabs.map(({ key, num, label, onClick }) => (
-            <button
-              key={key}
-              type='button'
-              onClick={onClick}
-              aria-current={tab === key ? 'page' : undefined}
-              className={clsx('qbl-tab qbl-head', tab === key && 'qbl-on')}
-            >
-              <span className='qbl-ico'>[{num}]</span> <span className='qbl-word'>{label}</span>
-            </button>
-          ))}
+      <header className='qbl-top'>
+        <img
+          src={withBasePath('/qbl-icon.svg')}
+          alt={QBL_APP_NAME}
+          className='qbl-top-icon'
+          width={44}
+          height={44}
+        />
+        <nav aria-label={_('Sections')} className='qbl-tabs'>
+          <button
+            type='button'
+            aria-current={tab === 'books' ? 'page' : undefined}
+            className={clsx('qbl-tab', tab === 'books' && 'qbl-on')}
+            onClick={() => setTab('books')}
+          >
+            {_('Library')}
+          </button>
+          <button
+            type='button'
+            aria-current={tab === 'saved' ? 'page' : undefined}
+            className={clsx('qbl-tab', tab === 'saved' && 'qbl-on')}
+            onClick={() => setTab('saved')}
+          >
+            {_('Saved')}
+          </button>
         </nav>
-        {account && (
-          <div className='flex items-center gap-2 text-sm'>
-            {account.email ? (
-              <>
-                <span className='text-neutral-content max-w-[14rem] truncate'>{account.email}</span>
-                <button type='button' className='qbl-chip' onClick={account.onSignOut}>
-                  {_('Sign out')}
-                </button>
-              </>
-            ) : (
-              <button type='button' className='qbl-chip qbl-on' onClick={account.onSignIn}>
-                {_('Free account')}
-              </button>
-            )}
-          </div>
+        {library.length > 0 && addButton('qbl-desktop-only min-h-[42px]')}
+        {account?.email ? (
+          <>
+            <button
+              type='button'
+              className='qbl-avatar qbl-mobile-only'
+              aria-label={_('Your account: {{email}}', { email: account.email })}
+              aria-expanded={accountOpen}
+              onClick={() => setAccountOpen(!accountOpen)}
+            >
+              {initial}
+            </button>
+            <button
+              type='button'
+              className='qbl-account-btn qbl-desktop-only'
+              aria-label={_('Your account: {{email}}', { email: account.email })}
+              aria-expanded={accountOpen}
+              onClick={() => setAccountOpen(!accountOpen)}
+            >
+              <span className='qbl-avatar' aria-hidden='true'>
+                {initial}
+              </span>
+              {_('Your account')} ▾
+            </button>
+          </>
+        ) : (
+          <button
+            type='button'
+            className='qbl-avatar'
+            aria-label={_('Menu')}
+            aria-expanded={accountOpen}
+            onClick={() => setAccountOpen(!accountOpen)}
+          >
+            <svg
+              aria-hidden='true'
+              width='20'
+              height='20'
+              viewBox='0 0 24 24'
+              fill='none'
+              stroke='currentColor'
+              strokeWidth='2'
+              strokeLinecap='round'
+            >
+              <path d='M4 7h16M4 12h16M4 17h16' />
+            </svg>
+          </button>
         )}
       </header>
-      <div className='border-base-content mx-4 mt-3 border-t-2 sm:mx-7' />
 
-      <main className='flex flex-col gap-4 px-4 py-4 sm:px-7'>
-        <div role='group' aria-label={_('Steps')} className='qbl-steps'>
-          {steps.map((step) => (
-            <button
-              key={step.num}
-              type='button'
-              onClick={step.onClick}
-              disabled={step.disabled}
-              className='qbl-step'
-            >
-              <span className='qbl-head qbl-num text-5xl leading-[.9]'>{step.num}</span>
-              <span className='font-semibold'>
-                <Ico>{step.icon}</Ico> {step.label}
-              </span>
-              <span className='line-clamp-2 text-xs opacity-80'>{step.note}</span>
-            </button>
-          ))}
-        </div>
-
-        {tab === 'books' && (
+      <main className='qbl-wrap'>
+        {tab === 'books' && library.length === 0 && (
           <>
-            <div ref={sortRef} className='flex flex-wrap items-center gap-2'>
-              <span className='qbl-label me-1'>{_('FILTER')}</span>
-              {filters.map(({ key, label }) => (
-                <button
-                  key={key}
-                  type='button'
-                  aria-pressed={filter === key}
-                  onClick={() => setFilter(key)}
-                  className={clsx('qbl-chip', filter === key && 'qbl-on')}
-                >
-                  {label} ({counts[key]})
-                </button>
-              ))}
-              <label className='qbl-search'>
-                <span className='text-neutral-content'>&gt;</span>
-                <input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={_('search title or author_')}
-                  aria-label={_('Search books')}
+            <section aria-label={_('Add your first book')} className='qbl-empty'>
+              <svg
+                aria-hidden='true'
+                width='56'
+                height='56'
+                viewBox='0 0 24 24'
+                fill='none'
+                stroke='currentColor'
+                strokeWidth='1.6'
+                strokeLinecap='round'
+                strokeLinejoin='round'
+                className='text-primary'
+              >
+                <path d='M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z' />
+                <path d='M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5' />
+                <path d='M12 7v7M8.5 10.5h7' />
+              </svg>
+              <h1 className='qbl-h1'>{_('Your library is empty')}</h1>
+              <p className='qbl-muted m-0 leading-relaxed'>
+                {_(
+                  'Add a book from your phone or computer, or drop it here. It stays in this browser.',
+                )}
+              </p>
+              {addButton('min-h-12 px-6 text-base')}
+              <span className='qbl-muted text-xs'>{_('EPUB, PDF, MOBI, CBZ or TXT')}</span>
+            </section>
+            <section aria-label={_('How it works')} className='qbl-how'>
+              <div>
+                <span>1</span>
+                <span>{_('Add')}</span>
+              </div>
+              <div>
+                <span>2</span>
+                <span>{_('Read')}</span>
+              </div>
+              <div>
+                <span>3</span>
+                <span>{_('Send')}</span>
+              </div>
+            </section>
+          </>
+        )}
+
+        {tab === 'books' && library.length > 0 && (
+          <>
+            {lastRead && (
+              <section aria-label={_('Keep reading')} className='qbl-continue flex-wrap'>
+                <div
+                  aria-hidden='true'
+                  className='qbl-mini-cover'
+                  style={{ background: coverTone(lastRead.hash) }}
                 />
-              </label>
-              <span className='qbl-label ms-1'>{_('ORDER')}</span>
-              {sorts.map(({ key, label }) => (
-                <button
-                  key={key}
-                  type='button'
-                  aria-pressed={sort === key}
-                  onClick={() => setSort(key)}
-                  className={clsx('qbl-chip', sort === key && 'qbl-on')}
-                >
-                  {label}
-                </button>
-              ))}
-              {onDeleteBooks && library.length > 0 && (
+                <div className='flex min-w-0 flex-1 flex-col gap-1'>
+                  <span className='qbl-kicker'>{_('Keep reading')}</span>
+                  <span className='font-semibold leading-snug'>{lastRead.title}</span>
+                  <span className='qbl-muted text-sm'>{lastRead.author}</span>
+                  <div className='flex items-center gap-2.5'>
+                    <div className='qbl-progress'>
+                      <div style={{ width: `${progressOf(lastRead)}%` }} />
+                    </div>
+                    <span className='qbl-pct'>{progressOf(lastRead)}%</span>
+                  </div>
+                </div>
                 <button
                   type='button'
-                  aria-pressed={picking}
-                  onClick={() => {
-                    setPicking(!picking);
-                    setPicked(new Set());
-                  }}
-                  className={clsx('qbl-chip', picking && 'qbl-on')}
+                  className='qbl-btn qbl-primary w-full sm:w-auto'
+                  onClick={() => onOpenBook(lastRead)}
                 >
-                  {picking ? _('Done choosing') : _('Choose several')}
+                  {_('Continue where you left off')}
                 </button>
-              )}
+              </section>
+            )}
+
+            <div className='flex items-center justify-between gap-3'>
+              <h1 className='qbl-h1'>
+                {_('Your books')} <span className='qbl-count'>· {library.length}</span>
+              </h1>
+              {addButton('qbl-mobile-only min-h-10 px-4 text-sm')}
             </div>
+
+            {showTools && (
+              <div className='qbl-tools'>
+                <label className='qbl-search'>
+                  <svg
+                    aria-hidden='true'
+                    width='18'
+                    height='18'
+                    viewBox='0 0 24 24'
+                    fill='none'
+                    stroke='currentColor'
+                    strokeWidth='2'
+                    strokeLinecap='round'
+                    className='text-neutral-content'
+                  >
+                    <circle cx='11' cy='11' r='7' />
+                    <path d='M20 20l-3.5-3.5' />
+                  </svg>
+                  <input
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={_('Search title or author')}
+                    aria-label={_('Search books')}
+                  />
+                </label>
+                <div role='group' aria-label={_('Show')} className='qbl-chips'>
+                  {filters.map(({ key, label }) => (
+                    <button
+                      key={key}
+                      type='button'
+                      aria-pressed={filter === key}
+                      onClick={() => setFilter(key)}
+                      className={clsx('qbl-chip', filter === key && 'qbl-on')}
+                    >
+                      {label} {counts[key]}
+                    </button>
+                  ))}
+                  <select
+                    className='qbl-select'
+                    aria-label={_('Sort')}
+                    value={sort}
+                    onChange={(event) => setSort(event.target.value as Sort)}
+                  >
+                    {sorts.map(({ key, label }) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                  {onDeleteBooks && (
+                    <button
+                      type='button'
+                      aria-pressed={picking}
+                      onClick={() => {
+                        setPicking(!picking);
+                        setPicked(new Set());
+                      }}
+                      className={clsx('qbl-chip', picking && 'qbl-on')}
+                    >
+                      {picking ? _('Done choosing') : _('Choose several')}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
             {picking && (
               <div className='qbl-pickbar' role='region' aria-label={_('Chosen books')}>
-                <span className='qbl-num'>{_('{{count}} chosen', { count: picked.size })}</span>
+                <span className='font-semibold'>
+                  {_('{{count}} chosen', { count: picked.size })}
+                </span>
                 <button
                   type='button'
                   className='qbl-chip'
@@ -745,7 +861,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
                 </button>
                 <button
                   type='button'
-                  className='qbl-btn'
+                  className='qbl-btn min-h-9'
                   disabled={picked.size === 0}
                   onClick={async () => {
                     for (const book of library.filter((b) => picked.has(b.hash))) {
@@ -753,222 +869,186 @@ const QblConsole: React.FC<QblConsoleProps> = ({
                     }
                   }}
                 >
-                  <Ico>[↓]</Ico> {_('Download')}
+                  {_('Download')}
                 </button>
                 <button
                   type='button'
-                  className='qbl-btn qbl-danger'
+                  className='qbl-btn qbl-danger min-h-9'
                   disabled={picked.size === 0}
                   onClick={() => setToDelete(library.filter((b) => picked.has(b.hash)))}
                 >
-                  <Ico>[×]</Ico> {_('Delete')}
+                  {_('Delete')}
                 </button>
               </div>
             )}
 
-            {library.length === 0 ? (
-              <div className='qbl-box flex flex-col items-start gap-3 p-6'>
-                <div className='qbl-head text-3xl'>{_('Your library is empty')}</div>
-                <p className='text-neutral-content m-0 text-sm leading-relaxed'>
-                  {_(
-                    'Add a book from your computer or drop it on this window. It stays in this browser.',
-                  )}
-                </p>
-                <button type='button' className='qbl-btn qbl-primary' onClick={onImport}>
-                  <Ico>[+]</Ico> {_('Add books')}
-                </button>
+            <div className='qbl-layout'>
+              <div className='qbl-list-area'>
+                <ul aria-label={_('Your books')} className='qbl-books'>
+                  {rows.map((book) => (
+                    <li key={book.hash} className={clsx(selected?.hash === book.hash && 'qbl-on')}>
+                      {picking && (
+                        <input
+                          type='checkbox'
+                          className='qbl-check'
+                          aria-label={_('Choose {{title}}', { title: book.title })}
+                          checked={picked.has(book.hash)}
+                          onChange={() => {
+                            const next = new Set(picked);
+                            if (next.has(book.hash)) next.delete(book.hash);
+                            else next.add(book.hash);
+                            setPicked(next);
+                          }}
+                        />
+                      )}
+                      <button
+                        type='button'
+                        className='qbl-row'
+                        aria-pressed={selected?.hash === book.hash}
+                        onClick={() => pickBook(book)}
+                        onDoubleClick={() => onOpenBook(book)}
+                      >
+                        <span
+                          aria-hidden='true'
+                          className='qbl-row-cover'
+                          style={{ background: coverTone(book.hash) }}
+                        />
+                        <span className='min-w-0'>
+                          <span className='qbl-row-title'>{book.title}</span>
+                          <span className='qbl-row-meta qbl-muted'>
+                            {[book.author, book.format, statusText(book)]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </span>
+                        </span>
+                        <span className='qbl-col qbl-muted truncate'>{book.author}</span>
+                        <span className='qbl-col qbl-muted'>{book.format}</span>
+                        <span className='qbl-col qbl-col-progress'>
+                          <span className='qbl-progress'>
+                            <span
+                              className='block h-full'
+                              style={{ width: `${progressOf(book)}%` }}
+                            />
+                          </span>
+                          <span className='qbl-pct min-w-9 text-end'>{progressOf(book)}%</span>
+                        </span>
+                        <span aria-hidden='true' className='qbl-chevron'>
+                          ›
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {rows.length === 0 && (
+                  <p className='qbl-muted p-6'>{_('Nothing matches «{{query}}».', { query })}</p>
+                )}
               </div>
-            ) : (
-              <div className='flex flex-wrap items-start gap-5'>
-                <div ref={tableRef} className='qbl-box min-w-0 flex-[999_1_560px] overflow-x-auto'>
-                  <table className='qbl-table'>
-                    <thead>
-                      <tr>
-                        {picking && (
-                          <th scope='col' className='w-8'>
-                            <span className='sr-only'>{_('Choose')}</span>
-                          </th>
-                        )}
-                        <th scope='col' className='text-neutral-content w-8 font-normal'>
-                          #
-                        </th>
-                        <th scope='col'>{_('Title')}</th>
-                        <th scope='col' className='hidden sm:table-cell'>
-                          {_('Author')}
-                        </th>
-                        <th scope='col' className='hidden md:table-cell'>
-                          {_('Format')}
-                        </th>
-                        <th scope='col' className='hidden md:table-cell'>
-                          {_('Status')}
-                        </th>
-                        <th scope='col' className='w-32'>
-                          {_('Progress')}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.map((book, index) => {
-                        const pct = progressOf(book);
-                        const isSelected = selected?.hash === book.hash;
-                        return (
-                          <tr key={book.hash} className={clsx(isSelected && 'qbl-on')}>
-                            {picking && (
-                              <td>
-                                <input
-                                  type='checkbox'
-                                  className='qbl-check'
-                                  aria-label={_('Choose {{title}}', { title: book.title })}
-                                  checked={picked.has(book.hash)}
-                                  onChange={() => {
-                                    const next = new Set(picked);
-                                    if (next.has(book.hash)) next.delete(book.hash);
-                                    else next.add(book.hash);
-                                    setPicked(next);
-                                  }}
-                                />
-                              </td>
-                            )}
-                            <td className='qbl-num opacity-80'>{index + 1}</td>
-                            <th scope='row'>
-                              <button
-                                type='button'
-                                className='qbl-link'
-                                aria-pressed={isSelected}
-                                onClick={() => {
-                                  setSelectedHash(book.hash);
-                                  // On a phone the book's panel sits above the list.
-                                  if (window.innerWidth < 768) {
-                                    asideRef.current?.scrollIntoView({
-                                      behavior: 'smooth',
-                                      block: 'start',
-                                    });
-                                  }
-                                }}
-                                onDoubleClick={() => onOpenBook(book)}
-                              >
-                                {book.title}
-                              </button>
-                            </th>
-                            <td className='hidden sm:table-cell'>{book.author}</td>
-                            <td className='hidden md:table-cell'>{book.format}</td>
-                            <td className='hidden md:table-cell'>
-                              <span className='qbl-badge'>{statusLabel(statusOf(book))}</span>
-                            </td>
-                            <td>
-                              <div className='flex items-center gap-2'>
-                                <div className='qbl-bar'>
-                                  <div style={{ width: `${pct}%` }} />
-                                </div>
-                                <span className='qbl-num min-w-9 text-end text-xs'>{pct}%</span>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                  {rows.length === 0 && (
-                    <div className='text-neutral-content p-6'>
-                      {_('Nothing matches «{{query}}».', { query })}
-                    </div>
-                  )}
-                </div>
 
-                {selected && (
+              {selected && (
+                <>
+                  {bookSheetOpen && (
+                    <div
+                      className='qbl-sheet-backdrop qbl-for-book'
+                      role='presentation'
+                      onClick={() => setBookSheetOpen(false)}
+                    />
+                  )}
                   <aside
                     ref={asideRef}
                     aria-label={_('Book details')}
-                    className='qbl-box order-first flex w-full flex-[1_1_320px] flex-col gap-3.5 p-4 md:order-none md:max-w-[420px]'
+                    className={clsx('qbl-aside', bookSheetOpen && 'qbl-open')}
                   >
-                    <div className='qbl-cover'>
-                      <div className='text-neutral-content text-[11px] tracking-[3px]'>
-                        QUÉ BUEN LIBRO
-                      </div>
-                      <div className='qbl-head break-words text-4xl leading-none'>
+                    <div className='qbl-sheet-handle qbl-mobile-only' aria-hidden='true' />
+                    <div className='flex gap-3.5'>
+                      <div
+                        aria-hidden='true'
+                        className='qbl-cover'
+                        style={{ background: coverTone(selected.hash) }}
+                      >
                         {selected.title}
                       </div>
-                      <div className='text-sm'>{selected.author}</div>
-                    </div>
-                    <dl className='m-0 grid grid-cols-[96px_1fr] gap-x-2.5 gap-y-1.5 text-sm'>
-                      <dt className='text-neutral-content'>{_('Status')}</dt>
-                      <dd className='m-0'>
-                        {statusLabel(statusOf(selected))} ·{' '}
-                        <span className='qbl-num'>{progressOf(selected)}%</span>
-                      </dd>
-                      <dt className='text-neutral-content'>{_('Format')}</dt>
-                      <dd className='m-0'>{selected.format}</dd>
-                      <dt className='text-neutral-content'>{_('Added')}</dt>
-                      <dd className='m-0'>{formatDate(selected.createdAt)}</dd>
-                      <dt className='text-neutral-content'>{_('Last read')}</dt>
-                      <dd className='m-0'>
-                        {statusOf(selected) === 'unread' ? '—' : formatDate(selected.updatedAt)}
-                      </dd>
-                    </dl>
-                    <div className='flex flex-col gap-2'>
+                      <div className='flex min-w-0 flex-1 flex-col gap-1'>
+                        <h2 className='m-0 text-lg font-bold leading-snug'>{selected.title}</h2>
+                        <span className='qbl-muted text-sm'>{selected.author}</span>
+                        <span className='qbl-muted text-[13px]'>
+                          {selected.format} · {statusText(selected)}
+                        </span>
+                        <span className='qbl-muted text-[13px]'>
+                          {_('Added')} {formatDate(selected.createdAt)}
+                        </span>
+                      </div>
                       <button
                         type='button'
-                        className='qbl-btn qbl-primary'
-                        onClick={() => readAs(selected, false)}
+                        className='qbl-sheet-close qbl-mobile-only'
+                        aria-label={_('Close')}
+                        onClick={() => setBookSheetOpen(false)}
                       >
-                        <Ico>[►]</Ico> {_('Read in pages')}
+                        ×
+                      </button>
+                    </div>
+                    <button
+                      type='button'
+                      className='qbl-btn qbl-primary'
+                      onClick={() => readAs(selected, false)}
+                    >
+                      {statusOf(selected) === 'reading' ? _('Continue reading') : _('Read')}
+                    </button>
+                    <button
+                      type='button'
+                      className='qbl-btn qbl-quiet'
+                      onClick={() => readAs(selected, true)}
+                    >
+                      {_('Read in continuous scroll')}
+                    </button>
+                    {selected.format === 'PDF' && onImportFile && (
+                      <>
+                        <button
+                          type='button'
+                          className='qbl-btn'
+                          disabled={!!textBusy}
+                          onClick={() => readAsText(selected)}
+                        >
+                          {textBusy === selected.hash
+                            ? _('Converting to EPUB…')
+                            : _('Convert to EPUB')}
+                        </button>
+                        <p className='qbl-muted m-0 text-xs'>
+                          {_(
+                            'Makes an EPUB with the text of the PDF: the letters fit the screen, and you choose their size. Images and the page layout are left out.',
+                          )}
+                        </p>
+                      </>
+                    )}
+                    <div className='grid grid-cols-2 gap-2'>
+                      <button
+                        type='button'
+                        className='qbl-btn'
+                        onClick={() => downloadBook(selected)}
+                      >
+                        {_('Download')}
                       </button>
                       <button
                         type='button'
                         className='qbl-btn'
-                        onClick={() => readAs(selected, true)}
+                        onClick={() => setSendFor(selected)}
                       >
-                        <Ico>[≋]</Ico> {_('Read in continuous scroll')}
+                        {_('Send to a reader')}
                       </button>
-                      {selected.format === 'PDF' && onImportFile && (
-                        <>
-                          <button
-                            type='button'
-                            className='qbl-btn'
-                            disabled={!!textBusy}
-                            onClick={() => readAsText(selected)}
-                          >
-                            <Ico>[Aa]</Ico>{' '}
-                            {textBusy === selected.hash
-                              ? _('Converting to EPUB…')
-                              : _('Convert to EPUB')}
-                          </button>
-                          <p className='text-neutral-content m-0 text-xs'>
-                            {_(
-                              'Makes an EPUB with the text of the PDF: the letters fit the screen, and you choose their size and the skin. Images and the page layout are left out.',
-                            )}
-                          </p>
-                        </>
-                      )}
-                      <div className='flex gap-2'>
-                        <button
-                          type='button'
-                          className='qbl-btn flex-1'
-                          onClick={() => downloadBook(selected)}
-                        >
-                          <Ico>[↓]</Ico> {_('Download')}
-                        </button>
-                        <button
-                          type='button'
-                          className='qbl-btn flex-1'
-                          onClick={() => setSendFor(selected)}
-                        >
-                          <Ico>[↑]</Ico> {_('Send to a reader')}
-                        </button>
-                      </div>
+                    </div>
+                    <div className='border-base-300 flex flex-wrap gap-1 border-t pt-2'>
                       <button
                         type='button'
                         className='qbl-btn qbl-quiet'
                         onClick={() => shareBook(selected)}
                       >
-                        <Ico>[↗]</Ico> {_('Share')}
+                        {_('Share')}
                       </button>
                       <button
                         type='button'
                         className='qbl-btn qbl-quiet'
                         onClick={() => onShowDetails(selected)}
                       >
-                        <Ico>[i]</Ico> {_('Details')}
+                        {_('Details')}
                       </button>
                       {onDeleteBooks && (
                         <button
@@ -976,28 +1056,26 @@ const QblConsole: React.FC<QblConsoleProps> = ({
                           className='qbl-btn qbl-quiet qbl-danger-text'
                           onClick={() => setToDelete([selected])}
                         >
-                          <Ico>[×]</Ico> {_('Delete this book')}
+                          {_('Delete this book')}
                         </button>
                       )}
                     </div>
                   </aside>
-                )}
-              </div>
-            )}
+                </>
+              )}
+            </div>
           </>
         )}
 
         {tab === 'saved' && (
-          <div className='flex flex-wrap items-start gap-5'>
+          <div className='qbl-layout'>
             <section
               aria-label={_('Keep reading')}
               className='qbl-box flex flex-[1_1_300px] flex-col gap-2.5 p-4'
             >
-              <h2 className='qbl-head m-0 text-3xl font-normal'>{_('KEEP READING')}</h2>
+              <h2 className='m-0 text-lg font-bold'>{_('Keep reading')}</h2>
               {library.filter((book) => statusOf(book) === 'reading').length === 0 && (
-                <p className='text-neutral-content m-0 text-sm'>
-                  {_('The books you start show up here.')}
-                </p>
+                <p className='qbl-muted m-0 text-sm'>{_('The books you start show up here.')}</p>
               )}
               {library
                 .filter((book) => statusOf(book) === 'reading')
@@ -1006,11 +1084,11 @@ const QblConsole: React.FC<QblConsoleProps> = ({
                 .map((book) => (
                   <div
                     key={book.hash}
-                    className='border-base-300 flex flex-col gap-2 border p-3 text-sm'
+                    className='bg-base-100 flex flex-col gap-2 rounded-2xl p-3 text-sm'
                   >
                     <div className='font-semibold'>{book.title}</div>
-                    <div className='text-neutral-content text-xs'>{book.author}</div>
-                    <div className='qbl-bar'>
+                    <div className='qbl-muted text-xs'>{book.author}</div>
+                    <div className='qbl-progress'>
                       <div style={{ width: `${progressOf(book)}%` }} />
                     </div>
                     <button
@@ -1018,7 +1096,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
                       className='qbl-btn qbl-primary self-start'
                       onClick={() => onOpenBook(book)}
                     >
-                      <Ico>[►]</Ico> {_('Continue · {{pct}}%', { pct: progressOf(book) })}
+                      {_('Continue · {{pct}}%', { pct: progressOf(book) })}
                     </button>
                   </div>
                 ))}
@@ -1027,13 +1105,13 @@ const QblConsole: React.FC<QblConsoleProps> = ({
               aria-label={_('Saved passages')}
               className='qbl-box flex flex-[2_1_420px] flex-col gap-2.5 p-4'
             >
-              <h2 className='qbl-head m-0 text-3xl font-normal'>
-                {_('SAVED PASSAGES')}
+              <h2 className='m-0 text-lg font-bold'>
+                {_('Saved passages')}
                 {saved ? ` · ${saved.length}` : ''}
               </h2>
-              {saved === null && <p className='text-neutral-content m-0 text-sm'>…</p>}
+              {saved === null && <p className='qbl-muted m-0 text-sm'>…</p>}
               {saved?.length === 0 && (
-                <p className='text-neutral-content m-0 text-sm'>
+                <p className='qbl-muted m-0 text-sm'>
                   {_('Highlight a passage while you read and it is kept here.')}
                 </p>
               )}
@@ -1045,7 +1123,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
                   onClick={() => onOpenBook(book, note.cfi)}
                 >
                   <span className='qbl-quote'>«{note.text}»</span>
-                  <span className='text-neutral-content mt-1.5 block text-xs'>
+                  <span className='qbl-muted mt-1.5 block text-xs'>
                     {book.title}
                     {note.note ? ` · ${note.note}` : ''}
                   </span>
@@ -1062,6 +1140,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
           onConfirm={async () => {
             const books = toDelete;
             setToDelete(null);
+            setBookSheetOpen(false);
             await onDeleteBooks(books);
             setPicked(new Set());
             setPicking(false);
@@ -1082,55 +1161,133 @@ const QblConsole: React.FC<QblConsoleProps> = ({
         />
       )}
 
-      <footer className='qbl-statusbar'>
-        <span>
-          <span className='text-neutral-content'>{_('BOOKS')}</span>{' '}
-          <span className='qbl-num'>{library.length}</span>
-        </span>
-        <span className='min-w-0 truncate'>
-          <span className='text-neutral-content'>{_('READING')}</span> {lastRead?.title ?? '—'}
-        </span>
-        <span className='ms-auto flex items-center gap-2'>
-          <span className='text-neutral-content'>{_('SKIN')}</span>
-          {qblThemes.map((theme) => (
-            <button
-              key={theme.name}
-              type='button'
-              title={_(theme.label)}
-              aria-label={_(theme.label)}
-              aria-pressed={currentSkin === theme.name}
-              onClick={() => pickSkin(theme.name)}
-              className={clsx('qbl-swatch', currentSkin === theme.name && 'qbl-on')}
-              style={{
-                backgroundColor: theme.colors.dark['base-100'],
-                color: theme.colors.dark['base-content'],
-              }}
-            >
-              <span style={{ backgroundColor: theme.colors.dark['base-content'] }} />
-            </button>
-          ))}
-          <button type='button' className='qbl-chip' onClick={onClassicView}>
-            {_('Classic view')}
-          </button>
-          {QBL_PHOSPHOR_THEMES.includes(currentSkin) && (
-            <button
-              type='button'
-              aria-pressed={crtEffects}
-              className={clsx('qbl-chip', crtEffects && 'qbl-on')}
-              onClick={() => {
-                setQblCrtEffects(!crtEffects);
-                setCrtEffects(!crtEffects);
-              }}
-            >
-              {_('CRT')}
-            </button>
-          )}
-        </span>
-      </footer>
+      {accountOpen && (
+        <>
+          <div
+            className='qbl-sheet-backdrop qbl-for-account'
+            role='presentation'
+            onClick={() => setAccountOpen(false)}
+          />
+          <section role='dialog' aria-label={_('Your account')} className='qbl-sheet'>
+            <div className='qbl-sheet-handle qbl-mobile-only' aria-hidden='true' />
+            <div className='flex items-center gap-3'>
+              {account?.email && (
+                <span className='qbl-avatar' aria-hidden='true'>
+                  {initial}
+                </span>
+              )}
+              <div className='flex min-w-0 flex-1 flex-col gap-0.5'>
+                {account?.email ? (
+                  <>
+                    <span className='truncate font-semibold'>{account.email}</span>
+                    <span className='qbl-muted text-[13px]'>
+                      {_('Free account · your progress syncs')}
+                    </span>
+                  </>
+                ) : (
+                  <span className='font-semibold'>{QBL_APP_NAME}</span>
+                )}
+              </div>
+              <button
+                type='button'
+                className='qbl-sheet-close'
+                aria-label={_('Close')}
+                onClick={() => setAccountOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+
+            <span className='qbl-kicker'>{_('Screens')}</span>
+            <div role='group' aria-label={_('Screens')} className='qbl-seg'>
+              {modes.map(({ key, label }) => (
+                <button
+                  key={key}
+                  type='button'
+                  aria-pressed={screensMode === key}
+                  className={clsx(screensMode === key && 'qbl-on')}
+                  onClick={() => pickMode('library', key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <span className='qbl-kicker'>{_('For reading: warm ink')}</span>
+            <div role='group' aria-label={_('For reading: warm ink')} className='qbl-seg'>
+              {modes.map(({ key, label }) => (
+                <button
+                  key={key}
+                  type='button'
+                  aria-pressed={readingMode === key}
+                  className={clsx(readingMode === key && 'qbl-on')}
+                  onClick={() => pickMode('reader', key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <label className='flex items-center gap-3 text-sm'>
+              <span className='w-24'>{_('Warm light')}</span>
+              <input
+                type='range'
+                min={0}
+                max={100}
+                value={warmth}
+                className='qbl-range'
+                aria-label={_('Warm light')}
+                onChange={(event) => {
+                  const value = Number(event.target.value);
+                  setQblWarmth(value);
+                  setWarmth(value);
+                }}
+              />
+            </label>
+
+            <nav aria-label={_('More options')} className='border-base-300 flex flex-col border-t'>
+              <button
+                type='button'
+                className='qbl-menu-link'
+                onClick={() => {
+                  setAccountOpen(false);
+                  onOpenSettings();
+                }}
+              >
+                {_('Reading settings')}
+                <span aria-hidden='true'>›</span>
+              </button>
+              <button type='button' className='qbl-menu-link' onClick={onClassicView}>
+                {_('Classic view')}
+                <span aria-hidden='true'>›</span>
+              </button>
+              <button
+                type='button'
+                className='qbl-menu-link'
+                onClick={() => {
+                  setAccountOpen(false);
+                  onShowAbout?.();
+                }}
+              >
+                {_('About QBL-OS')}
+                <span aria-hidden='true'>›</span>
+              </button>
+            </nav>
+            {account &&
+              (account.email ? (
+                <button type='button' className='qbl-btn' onClick={account.onSignOut}>
+                  {_('Sign out')}
+                </button>
+              ) : (
+                <button type='button' className='qbl-btn qbl-warm' onClick={account.onSignIn}>
+                  {_('Free account')}
+                </button>
+              ))}
+          </section>
+        </>
+      )}
 
       {/* About and credits. Readest's license (AGPL-3.0) asks for its notice
           and for the source of this version to stay one click away. */}
-      <section className='qbl-credits' aria-label={_('About and credits')}>
+      <section className='qbl-credits mt-auto' aria-label={_('About and credits')}>
         <p>
           {_('{{app}} is free software based on {{upstream}}.', {
             app: QBL_APP_NAME,

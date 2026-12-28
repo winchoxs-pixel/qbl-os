@@ -18,8 +18,12 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import {
   CustomTheme,
   customThemeToTheme,
+  getDefaultLibraryThemeColor,
   getDefaultThemeColor,
   Palette,
+  QBL_READING_THEME,
+  QBL_RETIRED_THEMES,
+  QBL_SCREEN_THEME,
   ThemeMode,
   ThemeScope,
   themes,
@@ -146,8 +150,25 @@ const getInitialThemeMode = (): ThemeMode => {
   return 'auto';
 };
 
+// QBL-OS moved from skins to day and night: Clay for the screens and warm ink
+// for reading. A browser that kept an old skin moves once to those two.
+const QBL_LOOKS_KEY = 'qblLooks';
+const migrateQblLooks = () => {
+  if (localStorage.getItem(QBL_LOOKS_KEY) === '2') return;
+  const reader = localStorage.getItem('themeColor');
+  if (reader && (reader === QBL_SCREEN_THEME || QBL_RETIRED_THEMES.includes(reader))) {
+    localStorage.setItem('themeColor', QBL_READING_THEME);
+  }
+  const library = localStorage.getItem(LIBRARY_THEME_COLOR_KEY);
+  if (library && QBL_RETIRED_THEMES.includes(library)) {
+    localStorage.setItem(LIBRARY_THEME_COLOR_KEY, QBL_SCREEN_THEME);
+  }
+  localStorage.setItem(QBL_LOOKS_KEY, '2');
+};
+
 const getInitialThemeColor = (): string => {
   if (typeof window !== 'undefined' && localStorage) {
+    migrateQblLooks();
     return localStorage.getItem('themeColor') || getDefaultThemeColor();
   }
   return 'default';
@@ -163,7 +184,8 @@ const getInitialLibraryThemeMode = (): ThemeMode | null => {
 
 const getInitialLibraryThemeColor = (): string | null => {
   if (typeof window !== 'undefined' && localStorage) {
-    return localStorage.getItem(LIBRARY_THEME_COLOR_KEY) || null;
+    // QBL-OS: the screens keep Clay while the reader uses its own theme.
+    return localStorage.getItem(LIBRARY_THEME_COLOR_KEY) || getDefaultLibraryThemeColor();
   }
   return null;
 };
@@ -440,7 +462,7 @@ export const useThemeStore = create<ThemeState>((set, get) => {
           readerThemeMode: 'auto',
           readerThemeColor: getDefaultThemeColor(),
           libraryThemeMode: null,
-          libraryThemeColor: null,
+          libraryThemeColor: getDefaultLibraryThemeColor(),
         },
         true,
       );
@@ -533,7 +555,8 @@ export const loadDataTheme = (scope: ThemeScope = getThemeScopeForPath()) => {
   // decoupling the library writes only its own key, so a user who never
   // touched the reader theme has no reader keys to gate on, and checking
   // those alone would skip the early paint in exactly that case.
-  if (!(themeMode && themeColor) && !libraryThemeMode && !libraryThemeColor) return;
+  const storedLibraryThemeColor = localStorage.getItem(LIBRARY_THEME_COLOR_KEY);
+  if (!(themeMode && themeColor) && !libraryThemeMode && !storedLibraryThemeColor) return;
 
   const systemIsDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
   const ambientIsDarkMode = getInitialAmbientIsDarkMode(systemIsDarkMode);

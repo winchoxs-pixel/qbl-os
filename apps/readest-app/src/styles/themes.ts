@@ -162,22 +162,25 @@ const theme = (name: string, label: string, light: BaseColor, dark: BaseColor): 
   };
 };
 
-// QBL-OS skins: retro screens of its own design. Each keeps one look in light
-// and dark mode, so the three phosphor screens stay dark and Papel stays light.
-const fixedTheme = (name: string, label: string, palette: Palette, scheme: ColorScheme): Theme => ({
+// QBL-OS looks. Each keeps its own day and night palette, so Day, Night and
+// Automatic (the device's setting) work like any theme's light and dark mode.
+// Arcilla is for the screens; Tinta, a warm e-ink page with no colour and no
+// effects, is for reading whole books.
+const pairTheme = (name: string, label: string, light: Palette, dark: Palette): Theme => ({
   name,
   label,
-  colors: { light: palette, dark: palette },
-  scheme,
+  colors: { light, dark },
 });
 
-export const QBL_PHOSPHOR_THEMES = ['qbl-verde', 'qbl-ambar', 'qbl-hielo'];
+export const QBL_SCREEN_THEME = 'qbl-claro';
+export const QBL_READING_THEME = 'qbl-tinta';
+// The skins QBL-OS had before day and night; a browser that still holds one
+// moves to the two looks above (see themeStore).
+export const QBL_RETIRED_THEMES = ['qbl-verde', 'qbl-ambar', 'qbl-hielo', 'qbl-papel'];
 
 export const qblThemes: Theme[] = [
-  // Clay: a very light, airy skin for everyone (orange, terracotta, rust, brown,
-  // cream yellow, cream, sand and taupe).
-  fixedTheme(
-    'qbl-claro',
+  pairTheme(
+    QBL_SCREEN_THEME,
     _('Clay'),
     {
       'base-100': '#f3efdf',
@@ -190,71 +193,43 @@ export const qblThemes: Theme[] = [
       secondary: '#753212',
       accent: '#da8d5d',
     },
-    'light',
-  ),
-  fixedTheme(
-    'qbl-verde',
-    _('Green Phosphor'),
     {
-      'base-100': '#061108',
-      'base-200': '#0b1c0f',
-      'base-300': '#1e5c33',
-      'base-content': '#7dffa0',
-      neutral: '#123a20',
-      'neutral-content': '#48b06a',
-      primary: '#7dffa0',
-      secondary: '#48b06a',
-      accent: '#b8ffcb',
+      'base-100': '#1e1a17',
+      'base-200': '#2b2520',
+      'base-300': '#4a4038',
+      'base-content': '#efe4d2',
+      neutral: '#3a322b',
+      'neutral-content': '#d9a77a',
+      primary: '#da8d5d',
+      secondary: '#e8b48a',
+      accent: '#da8d5d',
     },
-    'dark',
   ),
-  fixedTheme(
-    'qbl-ambar',
-    _('Amber Phosphor'),
+  pairTheme(
+    QBL_READING_THEME,
+    _('Warm ink'),
     {
-      'base-100': '#120b02',
-      'base-200': '#1c1205',
-      'base-300': '#5c3f12',
-      'base-content': '#ffb84a',
-      neutral: '#3d2a0c',
-      'neutral-content': '#c98f34',
-      primary: '#ffb84a',
-      secondary: '#c98f34',
-      accent: '#ffd08a',
+      'base-100': '#f1e8d2',
+      'base-200': '#e7dcc2',
+      'base-300': '#cbbfa6',
+      'base-content': '#1c1814',
+      neutral: '#d6cab0',
+      'neutral-content': '#4f483f',
+      primary: '#4f483f',
+      secondary: '#5e574d',
+      accent: '#4f483f',
     },
-    'dark',
-  ),
-  fixedTheme(
-    'qbl-hielo',
-    _('Ice Phosphor'),
     {
-      'base-100': '#050c15',
-      'base-200': '#0b1828',
-      'base-300': '#1f4466',
-      'base-content': '#94dcff',
-      neutral: '#16314d',
-      'neutral-content': '#5fa3cc',
-      primary: '#94dcff',
-      secondary: '#5fa3cc',
-      accent: '#c4ecff',
+      'base-100': '#1a1612',
+      'base-200': '#25201a',
+      'base-300': '#3d362c',
+      'base-content': '#e3d2ad',
+      neutral: '#3a332a',
+      'neutral-content': '#b9a888',
+      primary: '#b9a888',
+      secondary: '#a8987c',
+      accent: '#b9a888',
     },
-    'dark',
-  ),
-  fixedTheme(
-    'qbl-papel',
-    _('Paper'),
-    {
-      'base-100': '#f3f0e8',
-      'base-200': '#e9e5da',
-      'base-300': '#d5cfc2',
-      'base-content': '#1c2330',
-      neutral: '#d5cfc2',
-      'neutral-content': '#545d6b',
-      primary: '#2c5fae',
-      secondary: '#545d6b',
-      accent: '#2c5fae',
-    },
-    'light',
   ),
 ];
 
@@ -328,11 +303,13 @@ export const themes: Theme[] = [
   ...qblThemes,
 ];
 
-// The theme until one is picked: QBL-OS starts in the light Clay skin, and
-// in Contrast on e-ink devices. The retro skins stay one tap away.
-export const QBL_DEFAULT_THEME_COLOR = 'qbl-claro';
+// The reading theme until one is picked: QBL-OS reads in warm ink, and in
+// Contrast on e-ink devices. The screens use Clay (getDefaultLibraryThemeColor).
+export const QBL_DEFAULT_THEME_COLOR = QBL_READING_THEME;
 export const getDefaultThemeColor = () =>
   typeof window !== 'undefined' && window.__READEST_IS_EINK ? 'contrast' : QBL_DEFAULT_THEME_COLOR;
+export const getDefaultLibraryThemeColor = () =>
+  typeof window !== 'undefined' && window.__READEST_IS_EINK ? null : QBL_SCREEN_THEME;
 
 const themeBlock = (name: string, palette: Palette, scheme: ColorScheme): string => {
   const declarations = Object.entries(themeVariables(palette, scheme))

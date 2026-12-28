@@ -66,7 +66,7 @@ export type QblEvent =
   | 'book_downloaded'
   | 'book_sent'
   | 'book_shared'
-  | 'skin_changed'
+  | 'look_changed'
   | 'reading_mode_changed'
   | 'comic_mode_changed'
   | 'account_signin_asked';

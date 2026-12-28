@@ -12,7 +12,7 @@ import { useEnv } from '@/context/EnvContext';
 import WindowResizeHandles from '@/components/WindowResizeHandles';
 import WindowOutline from '@/components/WindowOutline';
 import { CSPostHogProvider, initPostHog, isPostHogConfigured } from '@/context/PHContext';
-import { applyQblCrtEffects, getQblCrtEffects } from '@/utils/qblCrt';
+import { applyQblWarmth, getQblWarmth } from '@/utils/qblWarmth';
 import { SyncProvider } from '@/context/SyncContext';
 import { initSystemThemeListener, loadDataTheme } from '@/store/themeStore';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -157,7 +157,7 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     loadDataTheme();
-    applyQblCrtEffects(getQblCrtEffects());
+    applyQblWarmth(getQblWarmth());
     if (appService) {
       initSystemThemeListener(appService);
       // Windows: the main window is created hidden and only mapped once the

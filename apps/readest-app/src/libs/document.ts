@@ -287,7 +287,7 @@ const isMobileWebView = () =>
   ['ios', 'android'].includes(getOSPlatform()) ||
   (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1);
 
-async function configurePDFWorker() {
+export async function configurePDFWorker() {
   // PDF.js 6 uses transferToFixedLength inside its worker, but WebKit 16 does
   // not provide it. PDF.js swallows the resulting worker error and renders an
   // empty operator list, leaving both the cover and every page blank (#6015).

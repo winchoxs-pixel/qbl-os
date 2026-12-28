@@ -101,6 +101,8 @@ describe('pdfToTextEpub', () => {
   it('makes the EPUB with pdf.js 6, whose documents close through their loading task', async () => {
     const { vi } = await import('vitest');
     vi.doMock('@pdfjs/pdf.min.mjs', () => ({}));
+    const configurePDFWorker = vi.fn(async () => {});
+    vi.doMock('@/libs/document', () => ({ configurePDFWorker }));
     const line = 'Una línea de texto corrido para probar que el libro sale bien. ';
     const page = (n: number) => ({
       getTextContent: async () => ({
@@ -133,5 +135,7 @@ describe('pdfToTextEpub', () => {
     );
     expect(file.name).toBe('Borrador (texto).epub');
     expect(destroy).toHaveBeenCalled();
+    // The worker is set up as for the reader, with the Safari polyfill.
+    expect(configurePDFWorker).toHaveBeenCalled();
   });
 });
