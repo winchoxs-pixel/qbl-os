@@ -148,9 +148,21 @@ const nextConfig = {
         ]),
   ],
   async redirects() {
-    // Opening the bare address of this deployment goes to the app under its path.
+    // Opening the bare address goes to the app under its path. foliate-js
+    // asks for pdf.js files at /vendor/pdfjs on the site root
+    // (packages/foliate-js/pdf.js); send those under the base too. Next can't
+    // rewrite outside the base, so these are redirects. The Qué buen libro
+    // site forwards /vendor/pdfjs to this deployment as well.
     return basePath
-      ? [{ source: '/', destination: basePath, basePath: false, permanent: false }]
+      ? [
+          { source: '/', destination: basePath, basePath: false, permanent: false },
+          {
+            source: '/vendor/pdfjs/:path*',
+            destination: `${basePath}/vendor/pdfjs/:path*`,
+            basePath: false,
+            permanent: false,
+          },
+        ]
       : [];
   },
   async rewrites() {

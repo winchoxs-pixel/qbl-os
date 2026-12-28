@@ -4,6 +4,7 @@ import translatableLngs from '../../i18n-langs.json';
 import { initReactI18next } from 'react-i18next';
 import { fallbackFor } from './fallback';
 import { qblNamePostProcessor } from './qblName';
+import { withBasePath } from '@/utils/basePath';
 
 // 'en' is the source language and not listed in the translatable set.
 const SUPPORTED_LNGS = ['en', ...translatableLngs];
@@ -28,7 +29,7 @@ const initI18n = async () => {
       defaultNS: 'translation',
       ...(isBrowser && {
         backend: {
-          loadPath: '/locales/{{lng}}/{{ns}}.json',
+          loadPath: withBasePath('/locales/{{lng}}/{{ns}}.json'),
         },
       }),
       detection: {
