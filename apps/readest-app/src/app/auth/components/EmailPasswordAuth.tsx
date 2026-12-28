@@ -79,6 +79,28 @@ export default function EmailPasswordAuth({
     setView(next);
   };
 
+  // Supabase answers in English; say the usual cases in the app's language.
+  const errorText = (error: { code?: string; message: string }) => {
+    switch (error.code) {
+      case 'invalid_credentials':
+        return _('The email or the password is not right.');
+      case 'email_not_confirmed':
+        return _('Confirm your email first: open the link we sent you.');
+      case 'user_already_exists':
+      case 'email_exists':
+        return _('This email already has an account. Sign in with your password.');
+      case 'weak_password':
+        return _('Use a longer password, of at least 6 characters.');
+      case 'over_email_send_rate_limit':
+      case 'over_request_rate_limit':
+        return _('Too many tries. Wait a few minutes and try again.');
+      case 'email_address_invalid':
+        return _('Check the email address.');
+      default:
+        return error.message;
+    }
+  };
+
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     // Read credentials from the form's DOM state: Android/iOS password
@@ -92,7 +114,7 @@ export default function EmailPasswordAuth({
     try {
       if (view === 'sign_in') {
         const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
-        if (error) setError(error.message);
+        if (error) setError(errorText(error));
       } else if (view === 'sign_up') {
         const {
           data: { user, session },
@@ -102,7 +124,7 @@ export default function EmailPasswordAuth({
           password,
           options: { emailRedirectTo: redirectTo },
         });
-        if (error) setError(error.message);
+        if (error) setError(errorText(error));
         // Supabase answers a sign-up for an email that already has an account
         // with a user that has no identities, and sends no email.
         else if (user && !session && user.identities?.length === 0)
@@ -113,11 +135,11 @@ export default function EmailPasswordAuth({
           email,
           options: { emailRedirectTo: redirectTo },
         });
-        if (error) setError(error.message);
+        if (error) setError(errorText(error));
         else setMessage(_('Check your email for the magic link'));
       } else {
         const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
-        if (error) setError(error.message);
+        if (error) setError(errorText(error));
         else setMessage(_('Check your email for the password reset link'));
       }
     } finally {

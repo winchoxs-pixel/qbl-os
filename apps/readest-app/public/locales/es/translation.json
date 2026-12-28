@@ -3551,5 +3551,10 @@
   "Anonymous statistics: off": "Estadísticas anónimas: no",
   "Your free account": "Tu cuenta gratis",
   "Your session stays open on this device until you sign out.": "Tu sesión queda abierta en este equipo hasta que cierres sesión.",
-  "This email already has an account. Sign in with your password.": "Ese correo ya tiene una cuenta. Inicia sesión con tu contraseña."
+  "This email already has an account. Sign in with your password.": "Ese correo ya tiene una cuenta. Inicia sesión con tu contraseña.",
+  "The email or the password is not right.": "El correo o la contraseña no son correctos.",
+  "Confirm your email first: open the link we sent you.": "Primero confirma tu correo: abre el enlace que te enviamos.",
+  "Use a longer password, of at least 6 characters.": "Usa una contraseña más larga, de al menos 6 caracteres.",
+  "Too many tries. Wait a few minutes and try again.": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
+  "Check the email address.": "Revisa la dirección de correo."
 }

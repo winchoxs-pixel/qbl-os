@@ -64,3 +64,23 @@ describe('QBL-OS sign-up with an email that already has an account', () => {
     expect(view.queryByText('Check your email for the confirmation link')).toBeNull();
   });
 });
+
+describe('QBL-OS sign-in errors', () => {
+  test('says a wrong email or password in plain words', async () => {
+    const signInWithPassword = vi.fn(async () => ({
+      data: { user: null, session: null },
+      error: { code: 'invalid_credentials', message: 'Invalid login credentials' },
+    }));
+    const view = render(
+      <AuthPanel
+        supabaseClient={{ auth: { signInWithPassword } } as unknown as SupabaseClient}
+        onProviderSignIn={vi.fn()}
+      />,
+    );
+    fireEvent.change(view.getByLabelText('Email address'), { target: { value: 'a@b.cl' } });
+    fireEvent.change(view.getByLabelText('Your Password'), { target: { value: 'x' } });
+    fireEvent.submit(view.container.querySelector('form')!);
+    await view.findByText('The email or the password is not right.');
+    expect(view.queryByText('Invalid login credentials')).toBeNull();
+  });
+});
