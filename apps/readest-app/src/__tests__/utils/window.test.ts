@@ -321,20 +321,20 @@ describe('browser fullscreen', () => {
 
 describe('formatAppWindowTitle', () => {
   test('names the open book so windows are distinguishable in Alt+Tab', () => {
-    expect(formatAppWindowTitle('The Hobbit')).toBe('Readest - The Hobbit');
+    expect(formatAppWindowTitle('The Hobbit')).toBe('QBL-OS - The Hobbit');
   });
 
   test('falls back to the app name when no book is open', () => {
-    expect(formatAppWindowTitle()).toBe('Readest');
-    expect(formatAppWindowTitle('')).toBe('Readest');
+    expect(formatAppWindowTitle()).toBe('QBL-OS');
+    expect(formatAppWindowTitle('')).toBe('QBL-OS');
   });
 
   test('ignores a blank book title', () => {
-    expect(formatAppWindowTitle('   ')).toBe('Readest');
+    expect(formatAppWindowTitle('   ')).toBe('QBL-OS');
   });
 
   test('trims the book title', () => {
-    expect(formatAppWindowTitle('  The Hobbit \n')).toBe('Readest - The Hobbit');
+    expect(formatAppWindowTitle('  The Hobbit \n')).toBe('QBL-OS - The Hobbit');
   });
 });
 
@@ -352,7 +352,7 @@ describe('tauriSetWindowTitle', () => {
 
     await tauriSetWindowTitle('The Hobbit');
 
-    expect(win.setTitle).toHaveBeenCalledWith('Readest - The Hobbit');
+    expect(win.setTitle).toHaveBeenCalledWith('QBL-OS - The Hobbit');
   });
 
   test('resets to the app name when no book is open', async () => {
@@ -360,7 +360,7 @@ describe('tauriSetWindowTitle', () => {
 
     await tauriSetWindowTitle();
 
-    expect(win.setTitle).toHaveBeenCalledWith('Readest');
+    expect(win.setTitle).toHaveBeenCalledWith('QBL-OS');
   });
 
   test('sets the title natively where the window has traffic lights', async () => {
@@ -375,7 +375,7 @@ describe('tauriSetWindowTitle', () => {
 
     await tauriSetWindowTitle('The Hobbit');
 
-    expect(invoke).toHaveBeenCalledWith('set_window_title', { title: 'Readest - The Hobbit' });
+    expect(invoke).toHaveBeenCalledWith('set_window_title', { title: 'QBL-OS - The Hobbit' });
     expect(win.setTitle).not.toHaveBeenCalled();
   });
 
@@ -385,7 +385,7 @@ describe('tauriSetWindowTitle', () => {
 
     await tauriSetWindowTitle('The Hobbit');
 
-    expect(win.setTitle).toHaveBeenCalledWith('Readest - The Hobbit');
+    expect(win.setTitle).toHaveBeenCalledWith('QBL-OS - The Hobbit');
     expect(invoke).not.toHaveBeenCalled();
   });
 });

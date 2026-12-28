@@ -100,8 +100,10 @@ export const hasAnyThirdPartyEnabled = (settings: SystemSettings | null | undefi
  * Cloud. Once the user touches a Cloud Sync checkbox the flag is explicit and
  * wins.
  */
-export const isReadestCloudEnabled = (settings: SystemSettings | null | undefined): boolean =>
-  settings?.readestCloud?.enabled ?? !hasAnyThirdPartyEnabled(settings);
+// QBL-OS: Readest Cloud is Readest's own service; QBL-OS accounts don't sync
+// books there, so it stays off whatever the settings say.
+export const isReadestCloudEnabled = (_settings: SystemSettings | null | undefined): boolean =>
+  false;
 
 /** Every provider syncing the library on this device, Readest Cloud first. */
 export const getCloudSyncProviders = (

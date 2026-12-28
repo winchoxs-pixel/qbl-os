@@ -29,6 +29,7 @@ import { SystemSettings } from '@/types/settings';
 import type { DuoFoldState } from '@/utils/bridge';
 import { Insets } from '@/types/misc';
 import { RecordedScreenInsets, RecordedScreenInsetsBySize } from '@/utils/insets';
+import { getAppPathname } from '@/utils/basePath';
 
 declare global {
   interface Window {
@@ -207,7 +208,9 @@ let appThemeColorKey: keyof Palette = 'base-100';
 const applyDataTheme = (themeColor: string, isDarkMode: boolean) => {
   const colorScheme = isDarkMode ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', `${themeColor}-${colorScheme}`);
-  document.documentElement.style.setProperty('color-scheme', colorScheme);
+  // A QBL-OS skin keeps its own scheme in either mode (scrollbars, form controls).
+  const fixedScheme = themes.find((theme) => theme.name === themeColor)?.scheme;
+  document.documentElement.style.setProperty('color-scheme', fixedScheme ?? colorScheme);
 };
 
 /**
@@ -236,7 +239,7 @@ const resolveScopedTheme = (
  * auth) shares the library scope so no route paints a third look.
  */
 export const getThemeScopeForPath = (pathname?: string): ThemeScope => {
-  const path = pathname ?? (typeof window !== 'undefined' ? window.location.pathname : '');
+  const path = pathname ?? (typeof window !== 'undefined' ? getAppPathname() : '');
   return path.startsWith('/reader') ? 'reader' : 'library';
 };
 
@@ -428,14 +431,14 @@ export const useThemeStore = create<ThemeState>((set, get) => {
     resetThemeScopes: () => {
       if (typeof window !== 'undefined' && localStorage) {
         localStorage.setItem('themeMode', 'auto');
-        localStorage.setItem('themeColor', 'default');
+        localStorage.setItem('themeColor', getDefaultThemeColor());
         localStorage.removeItem(LIBRARY_THEME_MODE_KEY);
         localStorage.removeItem(LIBRARY_THEME_COLOR_KEY);
       }
       const activeMode = applyActiveScope(
         {
           readerThemeMode: 'auto',
-          readerThemeColor: 'default',
+          readerThemeColor: getDefaultThemeColor(),
           libraryThemeMode: null,
           libraryThemeColor: null,
         },

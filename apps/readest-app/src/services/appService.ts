@@ -302,6 +302,18 @@ export abstract class BaseAppService implements AppService {
 
   async loadSettings(): Promise<SystemSettings> {
     const settings = await Settings.loadSettings(this.settingsCtx);
+    // QBL-OS: a PDF takes the skin's colors. Settings saved before this was
+    // the default keep Readest's "off", so it is turned on once.
+    if (!settings.qblPdfTheme && settings.globalViewSettings) {
+      settings.globalViewSettings.applyThemeToPDF = true;
+      settings.qblPdfTheme = true;
+    }
+    // QBL-OS: on a phone books open in continuous scroll; settings saved
+    // before that keep pages, so it is set once. The reader can switch back.
+    if (this.isMobile && !settings.qblMobileScroll && settings.globalViewSettings) {
+      settings.globalViewSettings.scrolled = true;
+      settings.qblMobileScroll = true;
+    }
     this.localBooksDir = settings.localBooksDir;
     return settings;
   }
@@ -624,6 +636,11 @@ export abstract class BaseAppService implements AppService {
 
   async exportBook(book: Book): Promise<boolean> {
     return BookSvc.exportBook(this.fs, book, this);
+  }
+
+  async openBookFile(book: Book) {
+    const { file, filename, mimeType } = await BookSvc.openBookExport(this.fs, book);
+    return { file: file as File | Blob, filename, mimeType };
   }
 
   async refreshBookMetadata(book: Book): Promise<boolean> {

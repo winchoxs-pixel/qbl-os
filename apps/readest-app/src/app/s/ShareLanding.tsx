@@ -20,6 +20,7 @@ import { getShare, importShare, type ShareMetadata } from '@/libs/share';
 import { ensureSharedBookLocal } from '@/libs/shareImport';
 import { formatBytes } from '@/utils/book';
 import { navigateToReader } from '@/utils/nav';
+import { withBasePath } from '@/utils/basePath';
 
 const formatExpiry = (iso: string, _: TranslationFunc): string => {
   const ms = new Date(iso).getTime() - Date.now();
@@ -176,7 +177,9 @@ const ShareLanding = () => {
     );
   }
 
-  const coverSrc = meta.hasCover ? `/api/share/${encodeURIComponent(token)}/cover` : null;
+  const coverSrc = meta.hasCover
+    ? withBasePath(`/api/share/${encodeURIComponent(token)}/cover`)
+    : null;
   const expiryLabel = formatExpiry(meta.expiresAt, _);
 
   return (
@@ -191,7 +194,7 @@ const ShareLanding = () => {
             gives the page identity at a glance. */}
         <div className='flex flex-col items-center gap-2 px-5 pb-2 pt-5 sm:px-7 sm:pb-3 sm:pt-7'>
           <Image
-            src='/icon.png'
+            src={withBasePath('/icon.png')}
             alt={_('Readest logo')}
             width={40}
             height={40}

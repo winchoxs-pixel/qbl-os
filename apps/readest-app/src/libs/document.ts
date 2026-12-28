@@ -8,6 +8,7 @@ import { stripDuplicateMarker } from '@/utils/path';
 import type { WidePagesOptions } from '@/utils/spread';
 import * as epubcfi from 'foliate-js/epubcfi.js';
 import type { ResourceCache } from '@/services/resourceCache';
+import { withBasePath } from '@/utils/basePath';
 
 export const CFI = epubcfi;
 
@@ -298,7 +299,7 @@ async function configurePDFWorker() {
 
   await import('@pdfjs/pdf.min.mjs');
   const { pdfjsLib } = globalThis as typeof globalThis & { pdfjsLib: PDFJSGlobal };
-  const workerURL = new URL('/vendor/pdfjs/pdf.worker.min.mjs', location.href).href;
+  const workerURL = new URL(withBasePath('/vendor/pdfjs/pdf.worker.min.mjs'), location.href).href;
   const prelude = [
     needsTransferPolyfill
       ? `if (!ArrayBuffer.prototype.transferToFixedLength) {

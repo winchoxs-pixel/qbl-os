@@ -16,6 +16,7 @@ import type { FetchFn } from '@/services/sync/providers/oauth/tokenEndpoint';
 import { createDropboxAuth, createDropboxTokenPersistence } from './dropboxAuth';
 import { buildDropboxOAuthConfig, getDropboxAppKey } from './dropboxOAuthConfig';
 import { beginWebDropboxRedirect, webDropboxTokenPersistence } from './webAuthCodeFlow';
+import { getAppPathname } from '@/utils/basePath';
 
 const runOAuthForPlatform = () => {
   const os = osType();
@@ -35,7 +36,7 @@ export const runDropboxConnect = async (): Promise<{ accountLabel: string | null
   if (isWebAppPlatform()) {
     await beginWebDropboxRedirect({
       clientId,
-      returnPath: window.location.pathname + window.location.search,
+      returnPath: getAppPathname() + window.location.search,
     });
   }
   const persistence = await createDropboxTokenPersistence();

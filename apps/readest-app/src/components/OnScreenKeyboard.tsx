@@ -30,6 +30,7 @@ import {
   textBeforeCaret,
   typeText,
 } from '@/utils/textField';
+import { withBasePath } from '@/utils/basePath';
 
 const KEYS_HEIGHT = 260;
 const WORDS_HEIGHT = 56;
@@ -185,7 +186,7 @@ const OnScreenKeyboard = () => {
   useEffect(() => {
     if (!neededWords || neededWords === words?.lang) return;
     let isStale = false;
-    void fetch(`/keyboard/${neededWords}.txt`)
+    void fetch(withBasePath(`/keyboard/${neededWords}.txt`))
       .then((response) => response.text())
       .then((text) => {
         if (!isStale) setWords({ lang: neededWords, list: new WordList(text) });

@@ -32,6 +32,7 @@ import GiftComposer from './GiftComposer';
 import ReceivedGiftList from './ReceivedGiftList';
 import RedeemGiftForm from './RedeemGiftForm';
 import SentGiftList from './SentGiftList';
+import { getAppPathname } from '@/utils/basePath';
 
 // The call the subscription success page makes: it records the payment and
 // activates the card, so it doesn't wait on the webhook. True once paid, null
@@ -153,7 +154,7 @@ const GiftCardsSection: React.FC<GiftCardsSectionProps> = ({
         if (checked !== null) {
           const params = new URLSearchParams(window.location.search);
           params.delete('session_id');
-          router.replace(`${window.location.pathname}?${params}`);
+          router.replace(`${getAppPathname()}?${params}`);
         }
       }
       await finishPurchase(paid);

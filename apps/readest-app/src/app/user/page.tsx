@@ -55,6 +55,7 @@ import { SyncDevicesSection } from './components/SyncDevicesSection';
 import { SyncCategoriesSection } from './components/SyncCategoriesSection';
 import Checkout from './components/Checkout';
 import GiftCardsSection, { GiftCardsView } from './components/gift/GiftCardsSection';
+import { getAppPathname } from '@/utils/basePath';
 
 type GiftInfo = Pick<GiftCardsResponse, 'giftPlan' | 'giftActiveUntil' | 'giftOnly'>;
 
@@ -132,7 +133,7 @@ const ProfilePage = () => {
     const params = new URLSearchParams(window.location.search);
     params.delete('gift');
     params.set('section', 'redeem');
-    router.replace(`${window.location.pathname}?${params}`);
+    router.replace(`${getAppPathname()}?${params}`);
     // Once on open.
   }, []);
 

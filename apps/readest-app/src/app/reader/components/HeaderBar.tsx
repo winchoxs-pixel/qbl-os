@@ -1,7 +1,6 @@
 import clsx from 'clsx';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { PiScribbleLoop } from 'react-icons/pi';
-import { VscLibrary } from 'react-icons/vsc';
 import { MdOutlineMenu } from 'react-icons/md';
 
 import { Insets } from '@/types/misc';
@@ -43,6 +42,7 @@ import TranslationToggler from './TranslationToggler';
 import DuoBookModeToggler from './DuoBookModeToggler';
 import ViewMenu from './ViewMenu';
 import SyncInfoDialog from './SyncInfoDialog';
+import { withBasePath } from '@/utils/basePath';
 
 interface HeaderBarProps {
   bookKey: string;
@@ -322,12 +322,16 @@ const HeaderBar: React.FC<HeaderBarProps> = ({
               </div>
             )}
             {showTools && (
+              // QBL-OS: the app's own icon goes back to the library, on
+              // phones too, with its name beside it where there is room.
               <button
                 title={_('Go to Library')}
-                className='btn btn-ghost hidden h-8 min-h-8 w-8 p-0 sm:flex'
+                aria-label={_('Go to Library')}
+                className='btn btn-ghost flex h-8 min-h-8 shrink-0 items-center gap-1.5 px-1'
                 onClick={onGoToLibrary}
               >
-                <VscLibrary size={iconSize18} className='fill-base-content' />
+                <img src={withBasePath('/qbl-icon.svg')} alt='' className='h-6 w-6 rounded-[5px]' />
+                <span className='hidden text-sm font-semibold sm:inline'>{_('Library')}</span>
               </button>
             )}
             <BookmarkToggler bookKey={bookKey} />

@@ -1,4 +1,5 @@
 'use client';
+import { isQblAccountsEnabled } from '@/services/qbl';
 import clsx from 'clsx';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -34,6 +35,7 @@ import WindowButtons from '@/components/WindowButtons';
 import type { OAuthProvider } from './components/ProviderLogin';
 import AuthPanel from './components/AuthPanel';
 import DeviceLimitPanel from './components/DeviceLimitPanel';
+import { getAppOrigin } from '@/utils/basePath';
 
 interface SingleInstancePayload {
   args: string[];
@@ -111,6 +113,8 @@ export default function AuthPage() {
   };
 
   const getWebRedirectTo = () => {
+    // QBL-OS: sign-in comes back to this same site, never to Readest's.
+    if (isQblAccountsEnabled()) return `${getAppOrigin()}/auth/callback`;
     return process.env.NODE_ENV === 'production'
       ? WEB_AUTH_CALLBACK
       : `${window.location.origin}/auth/callback`;

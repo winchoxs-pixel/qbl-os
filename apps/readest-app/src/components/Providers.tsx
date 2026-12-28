@@ -1,5 +1,6 @@
 'use client';
 
+import { startQblAnalytics } from '@/services/qblAnalytics';
 import '@/utils/polyfill';
 import i18n from '@/i18n/i18n';
 import dynamic from 'next/dynamic';
@@ -10,7 +11,8 @@ import { AppShellVisibleContext } from '@/context/AppShellContext';
 import { useEnv } from '@/context/EnvContext';
 import WindowResizeHandles from '@/components/WindowResizeHandles';
 import WindowOutline from '@/components/WindowOutline';
-import { CSPostHogProvider, initPostHog } from '@/context/PHContext';
+import { CSPostHogProvider, initPostHog, isPostHogConfigured } from '@/context/PHContext';
+import { applyQblCrtEffects, getQblCrtEffects } from '@/utils/qblCrt';
 import { SyncProvider } from '@/context/SyncContext';
 import { initSystemThemeListener, loadDataTheme } from '@/store/themeStore';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -104,7 +106,8 @@ const finalizeTelemetryDecision = ({
 
   // Brand-new user. Default to opt-out for privacy; ask only the prompt
   // bucket so the rest get a friction-free first launch.
-  if (rollIntoTelemetryPromptBucket()) {
+  // Without an analytics project of its own (QBL-OS ships none), never ask.
+  if (isPostHogConfigured() && rollIntoTelemetryPromptBucket()) {
     setTelemetryDecision('pending');
     onShowPrompt();
   } else {
@@ -154,6 +157,7 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     loadDataTheme();
+    applyQblCrtEffects(getQblCrtEffects());
     if (appService) {
       initSystemThemeListener(appService);
       // Windows: the main window is created hidden and only mapped once the
@@ -186,6 +190,8 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
         });
         // Consent is final now, so PostHog may start.
         initPostHog();
+        // QBL-OS's own statistics (see qblAnalytics).
+        startQblAnalytics();
         applyUILanguage(globalViewSettings.uiLanguage);
         // Seed the customTextureStore with the disk-loaded textures (preserving
         // their saved ids) so the boot-time applyBackgroundTexture below can

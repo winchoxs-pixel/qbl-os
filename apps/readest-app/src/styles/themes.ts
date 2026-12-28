@@ -36,6 +36,8 @@ export type Theme = {
     dark: Palette;
   };
   isCustomizable?: boolean;
+  /** A theme with one look whatever the mode (QBL-OS skins): its color scheme. */
+  scheme?: ColorScheme;
 };
 
 export type CustomTheme = {
@@ -160,6 +162,102 @@ const theme = (name: string, label: string, light: BaseColor, dark: BaseColor): 
   };
 };
 
+// QBL-OS skins: retro screens of its own design. Each keeps one look in light
+// and dark mode, so the three phosphor screens stay dark and Papel stays light.
+const fixedTheme = (name: string, label: string, palette: Palette, scheme: ColorScheme): Theme => ({
+  name,
+  label,
+  colors: { light: palette, dark: palette },
+  scheme,
+});
+
+export const QBL_PHOSPHOR_THEMES = ['qbl-verde', 'qbl-ambar', 'qbl-hielo'];
+
+export const qblThemes: Theme[] = [
+  // Clay: a very light, airy skin for everyone (orange, terracotta, rust, brown,
+  // cream yellow, cream, sand and taupe).
+  fixedTheme(
+    'qbl-claro',
+    _('Clay'),
+    {
+      'base-100': '#f3efdf',
+      'base-200': '#e9e5d5',
+      'base-300': '#c0bcac',
+      'base-content': '#2c2c2c',
+      neutral: '#eed4a2',
+      'neutral-content': '#764c21',
+      primary: '#bc7145',
+      secondary: '#753212',
+      accent: '#da8d5d',
+    },
+    'light',
+  ),
+  fixedTheme(
+    'qbl-verde',
+    _('Green Phosphor'),
+    {
+      'base-100': '#061108',
+      'base-200': '#0b1c0f',
+      'base-300': '#1e5c33',
+      'base-content': '#7dffa0',
+      neutral: '#123a20',
+      'neutral-content': '#48b06a',
+      primary: '#7dffa0',
+      secondary: '#48b06a',
+      accent: '#b8ffcb',
+    },
+    'dark',
+  ),
+  fixedTheme(
+    'qbl-ambar',
+    _('Amber Phosphor'),
+    {
+      'base-100': '#120b02',
+      'base-200': '#1c1205',
+      'base-300': '#5c3f12',
+      'base-content': '#ffb84a',
+      neutral: '#3d2a0c',
+      'neutral-content': '#c98f34',
+      primary: '#ffb84a',
+      secondary: '#c98f34',
+      accent: '#ffd08a',
+    },
+    'dark',
+  ),
+  fixedTheme(
+    'qbl-hielo',
+    _('Ice Phosphor'),
+    {
+      'base-100': '#050c15',
+      'base-200': '#0b1828',
+      'base-300': '#1f4466',
+      'base-content': '#94dcff',
+      neutral: '#16314d',
+      'neutral-content': '#5fa3cc',
+      primary: '#94dcff',
+      secondary: '#5fa3cc',
+      accent: '#c4ecff',
+    },
+    'dark',
+  ),
+  fixedTheme(
+    'qbl-papel',
+    _('Paper'),
+    {
+      'base-100': '#f3f0e8',
+      'base-200': '#e9e5da',
+      'base-300': '#d5cfc2',
+      'base-content': '#1c2330',
+      neutral: '#d5cfc2',
+      'neutral-content': '#545d6b',
+      primary: '#2c5fae',
+      secondary: '#545d6b',
+      accent: '#2c5fae',
+    },
+    'light',
+  ),
+];
+
 export const themes: Theme[] = [
   theme(
     'default',
@@ -227,11 +325,14 @@ export const themes: Theme[] = [
     { fg: '#423126', bg: '#fff7f0', primary: '#fe6b64' },
     { fg: '#f6e1d7', bg: '#3c2b25', primary: '#ff9c94' },
   ),
+  ...qblThemes,
 ];
 
-// The reader theme until one is picked: Contrast on e-ink devices.
+// The theme until one is picked: QBL-OS starts in the light Clay skin, and
+// in Contrast on e-ink devices. The retro skins stay one tap away.
+export const QBL_DEFAULT_THEME_COLOR = 'qbl-claro';
 export const getDefaultThemeColor = () =>
-  typeof window !== 'undefined' && window.__READEST_IS_EINK ? 'contrast' : 'default';
+  typeof window !== 'undefined' && window.__READEST_IS_EINK ? 'contrast' : QBL_DEFAULT_THEME_COLOR;
 
 const themeBlock = (name: string, palette: Palette, scheme: ColorScheme): string => {
   const declarations = Object.entries(themeVariables(palette, scheme))

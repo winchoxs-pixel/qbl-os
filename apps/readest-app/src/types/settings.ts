@@ -583,6 +583,10 @@ export interface HardwarePageTurnerSettings {
 }
 
 export interface SystemSettings {
+  /** QBL-OS: PDFs were set once to take the skin's colors. */
+  qblPdfTheme?: boolean;
+  /** QBL-OS: a phone was set once to read in continuous scroll. */
+  qblMobileScroll?: boolean;
   version: number;
   migrationVersion: number;
   localBooksDir: string;

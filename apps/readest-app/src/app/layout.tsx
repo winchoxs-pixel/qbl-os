@@ -1,45 +1,47 @@
 import * as React from 'react';
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
+import { VT323 } from 'next/font/google';
 import { ViewTransitions } from '@/components/ViewTransitions';
 import { EnvProvider } from '@/context/EnvContext';
 import Providers from '@/components/Providers';
 
 import '../styles/globals.css';
+import { withBasePath } from '@/utils/basePath';
 
-const url = 'https://web.readest.com/';
-// What search results show for web.readest.com, so it names what people search
-// for. The installed apps set their own window titles, and the reader replaces
-// this with the book's title.
-const title = 'Readest Web — Free Online EPUB Reader';
+// QBL-OS is served from Qué buen libro's own address; a deploy can set another.
+const url = process.env['NEXT_PUBLIC_QBL_SITE_URL'] || 'https://www.quebuenlibro.com/qbl-os/';
+const title = 'QBL-OS · Biblioteca y lector de Qué buen libro';
 const description =
-  'Read EPUB, PDF and other ebooks in your browser with Readest: free, no install, ' +
-  'with highlights, notes and read aloud. Syncs with the Readest apps.';
-const previewImage = 'https://cdn.readest.com/images/open_graph_preview_read_now.png';
+  'Guarda, ordena y lee tus libros EPUB y PDF en el navegador, gratis y sin instalar nada. ' +
+  'QBL-OS es software libre basado en Readest.';
+
+// The pixel display face of the QBL-OS console, served with the app (SIL OFL).
+const vt323 = VT323({ weight: '400', subsets: ['latin'], variable: '--font-vt323' });
 
 export const metadata: Metadata = {
   metadataBase: new URL(url),
   title: {
     default: title,
-    template: '%s | Readest',
+    template: '%s | QBL-OS',
   },
   description,
   generator: 'Next.js',
-  manifest: '/manifest.json',
-  keywords: ['epub', 'pdf', 'ebook', 'reader', 'readest', 'pwa'],
+  manifest: withBasePath('/manifest.json'),
+  keywords: ['epub', 'pdf', 'libros', 'lector', 'biblioteca', 'qbl-os', 'pwa'],
   authors: [
     {
-      name: 'readest',
-      url: 'https://github.com/readest/readest',
+      name: 'Qué buen libro',
+      url: 'https://github.com/winchoxs-pixel/qbl-os',
     },
   ],
   icons: {
-    icon: [{ url: '/icon.png' }, { url: '/favicon.ico' }],
-    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180' }],
+    icon: [{ url: withBasePath('/icon.png') }, { url: withBasePath('/favicon.ico') }],
+    apple: [{ url: withBasePath('/apple-touch-icon.png'), sizes: '180x180' }],
   },
   appleWebApp: {
     capable: true,
-    title: 'Readest',
+    title: 'QBL-OS',
     statusBarStyle: 'default',
   },
   openGraph: {
@@ -47,18 +49,14 @@ export const metadata: Metadata = {
     url,
     title,
     description,
-    images: [previewImage],
   },
   twitter: {
-    card: 'summary_large_image',
+    card: 'summary',
     title,
     description,
-    images: [previewImage],
   },
   other: {
     'apple-mobile-web-app-capable': 'yes',
-    'twitter:domain': 'web.readest.com',
-    'twitter:url': url,
   },
 };
 
@@ -136,14 +134,20 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang='en'
+      // QBL-OS carries its own translations and switches language on load. The
+      // first HTML is English, so a browser that offers to translate would lay
+      // a machine translation over the Spanish app and freeze its numbers.
+      translate='no'
       suppressHydrationWarning
-      className={process.env['NEXT_PUBLIC_APP_PLATFORM'] === 'tauri' ? 'edge-to-edge' : ''}
+      className={`${vt323.variable} ${
+        process.env['NEXT_PUBLIC_APP_PLATFORM'] === 'tauri' ? 'edge-to-edge' : ''
+      }`}
     >
       <head>
         {shouldInjectRuntimeConfig ? (
           <>
             <meta name='theme-color' content='#ffffff' />
-            <Script src='/runtime-config.js' strategy='beforeInteractive' />
+            <Script src={withBasePath('/runtime-config.js')} strategy='beforeInteractive' />
           </>
         ) : null}
         {shouldInjectDevHmrPatch ? (

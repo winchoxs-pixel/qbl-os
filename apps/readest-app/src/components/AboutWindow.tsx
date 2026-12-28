@@ -4,18 +4,17 @@ import { invoke } from '@tauri-apps/api/core';
 import { useEnv } from '@/context/EnvContext';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useSettingsStore } from '@/store/settingsStore';
-import { checkForAppUpdates, checkAppReleaseNotes } from '@/helpers/updater';
+import { checkForAppUpdates } from '@/helpers/updater';
 import { CHECK_UPDATE_TIMEOUT_MS, UPDATE_ERROR_DISPLAY_MS } from '@/services/constants';
 import { isTauriAppPlatform } from '@/services/environment';
 import { parseWebViewInfo } from '@/utils/ua';
 import { getAppVersion } from '@/utils/version';
 import { writeTextToClipboard } from '@/utils/clipboard';
 import { eventDispatcher } from '@/utils/event';
-import SupportLinks from './SupportLinks';
-import LegalLinks from './LegalLinks';
-import StoreRatingLink from './StoreRatingLink';
+import { QBL_APP_NAME, QBL_SOURCE_URL, QBL_UPSTREAM_NAME, QBL_UPSTREAM_URL } from '@/services/qbl';
 import Dialog from './Dialog';
 import Link from './Link';
+import { withBasePath } from '@/utils/basePath';
 
 export const setAboutDialogVisible = (visible: boolean) => {
   const dialog = document.getElementById('about_window');
@@ -109,15 +108,6 @@ export const AboutWindow = () => {
     }
   };
 
-  const handleShowRecentUpdates = async () => {
-    const hasNotes = await checkAppReleaseNotes(false);
-    if (hasNotes) {
-      handleClose();
-    } else {
-      setUpdateStatus('error');
-    }
-  };
-
   // The status line holds one line: show the error, then bring the button
   // back so the check can be retried without reopening the dialog.
   useEffect(() => {
@@ -138,7 +128,9 @@ export const AboutWindow = () => {
   // report (#5285), so tapping the label copies it. The label itself stays
   // localized; the copied string is locale-neutral and names the app first.
   const handleCopyVersion = async () => {
-    const copied = await writeTextToClipboard(`Readest ${getAppVersion()} (${browserInfo})`);
+    const copied = await writeTextToClipboard(
+      `${QBL_APP_NAME} ${getAppVersion()} (${browserInfo})`,
+    );
     if (!copied) return;
     eventDispatcher.dispatch('toast', {
       type: 'info',
@@ -152,7 +144,7 @@ export const AboutWindow = () => {
     <Dialog
       id='about_window'
       isOpen={isOpen}
-      title={_('About Readest')}
+      title={_('About QBL-OS')}
       onClose={handleClose}
       boxClassName='sm:w-[480px]! sm:max-w-(--breakpoint-sm)! sm:h-auto'
     >
@@ -160,10 +152,16 @@ export const AboutWindow = () => {
         <div className='about-content flex flex-col items-center justify-center gap-4 pb-10 sm:pb-0'>
           <div className='flex flex-1 flex-col items-center justify-end gap-2 px-8 py-2'>
             <div className='mb-2 mt-6'>
-              <Image src='/icon.png' alt='App Logo' className='h-20 w-20' width={64} height={64} />
+              <Image
+                src={withBasePath('/icon.png')}
+                alt='App Logo'
+                className='h-20 w-20'
+                width={64}
+                height={64}
+              />
             </div>
             <div className='flex select-text flex-col items-center'>
-              <h2 className='mb-2 text-2xl font-bold'>Readest</h2>
+              <h2 className='mb-2 text-2xl font-bold'>{QBL_APP_NAME}</h2>
               <button
                 type='button'
                 title={_('Copy')}
@@ -174,10 +172,12 @@ export const AboutWindow = () => {
               </button>
             </div>
             <div className='my-1 h-5'>
-              {!updateStatus && (
+              {/* Readest's release notes and web updates are not QBL-OS's: only an
+                  installed app with its own updater offers the check. */}
+              {!updateStatus && appService?.hasUpdater && (
                 <button
                   className='btn btn-sm btn-primary cursor-pointer p-1 text-xs'
-                  onClick={appService?.hasUpdater ? handleCheckUpdate : handleShowRecentUpdates}
+                  onClick={handleCheckUpdate}
                 >
                   {_('Check Update')}
                 </button>
@@ -194,7 +194,6 @@ export const AboutWindow = () => {
                 <p className='text-error mt-2 text-xs'>{_('Error checking for updates')}</p>
               )}
             </div>
-            <StoreRatingLink />
           </div>
 
           <hr aria-hidden='true' className='border-base-300 my-12 w-full sm:my-4' />
@@ -204,6 +203,15 @@ export const AboutWindow = () => {
             dir='ltr'
           >
             <p className='text-neutral-content text-sm'>
+              {_('{{app}} is free software based on {{upstream}}.', {
+                app: QBL_APP_NAME,
+                upstream: QBL_UPSTREAM_NAME,
+              })}
+            </p>
+            <p className='text-neutral-content text-xs'>
+              <Link href={QBL_UPSTREAM_URL} className='text-blue-500 underline'>
+                {QBL_UPSTREAM_NAME}
+              </Link>{' '}
               © {new Date().getFullYear()} Bilingify LLC. All rights reserved.
             </p>
 
@@ -219,16 +227,12 @@ export const AboutWindow = () => {
               AGPL v3 license. Please see the license for more details.
             </p>
             <p className='text-neutral-content text-xs'>
-              Source code is available at{' '}
-              <Link href='https://github.com/readest/readest' className='text-blue-500 underline'>
-                GitHub
+              {_('Source code')}:{' '}
+              <Link href={QBL_SOURCE_URL} className='text-blue-500 underline'>
+                {QBL_SOURCE_URL.replace('https://', '')}
               </Link>
-              .
             </p>
-
-            <LegalLinks />
           </div>
-          <SupportLinks />
         </div>
       )}
     </Dialog>

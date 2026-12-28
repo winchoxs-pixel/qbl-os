@@ -3,10 +3,12 @@ import {
   applyCustomTheme,
   CustomTheme,
   customThemeToTheme,
+  QBL_PHOSPHOR_THEMES,
   Theme,
   themes,
   ThemeScope,
 } from '@/styles/themes';
+import { getQblCrtEffects, setQblCrtEffects } from '@/utils/qblCrt';
 import { useEnv } from '@/context/EnvContext';
 import { useThemeStore } from '@/store/themeStore';
 import { resolveThemeIsDarkMode } from '@/utils/ambientLight';
@@ -99,6 +101,9 @@ const ThemePanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset
   const [transparentImageBackground, setTransparentImageBackground] = useState(
     !!viewSettings.transparentImageBackground,
   );
+  // QBL-OS: scanlines and glow apply to the phosphor skins, on any page.
+  const [qblCrtEffects, setQblCrtEffectsState] = useState(getQblCrtEffects);
+  const isPhosphorTheme = QBL_PHOSPHOR_THEMES.includes(themeColor);
   const [editTheme, setEditTheme] = useState<CustomTheme | null>(null);
   const [customThemes, setCustomThemes] = useState<Theme[]>([]);
   const [showCustomThemeEditor, setShowCustomThemeEditor] = useState(false);
@@ -611,6 +616,24 @@ const ThemePanel: React.FC<SettingsPanelPanelProp> = ({ bookKey, onRegisterReset
               data-setting-id='settings.color.themeColor'
             />
           </div>
+
+          <label
+            data-setting-id='settings.color.qblCrtEffects'
+            className={clsx(
+              'flex items-center justify-between px-4',
+              isPhosphorTheme ? 'cursor-pointer' : 'cursor-not-allowed opacity-50',
+            )}
+          >
+            <SettingLabel>{_('Scanlines and Glow')}</SettingLabel>
+            <Toggle
+              checked={qblCrtEffects}
+              disabled={!isPhosphorTheme}
+              onChange={() => {
+                setQblCrtEffects(!qblCrtEffects);
+                setQblCrtEffectsState(!qblCrtEffects);
+              }}
+            />
+          </label>
 
           <label
             data-setting-id='settings.color.invertImageInDarkMode'

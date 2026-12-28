@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { FiEye, FiEyeOff } from 'react-icons/fi';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useTranslation } from '@/hooks/useTranslation';
 
@@ -32,6 +33,7 @@ export default function EmailPasswordAuth({
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [keyboardInset, setKeyboardInset] = useState(0);
+  const [showPassword, setShowPassword] = useState(false);
 
   const hasPassword = view === 'sign_in' || view === 'sign_up';
 
@@ -79,6 +81,30 @@ export default function EmailPasswordAuth({
     setView(next);
   };
 
+  // Supabase answers in English; say the usual cases in the app's language.
+  const errorText = (error: { code?: string; message: string }) => {
+    switch (error.code) {
+      case 'invalid_credentials':
+        return _('The email or the password is not right.');
+      case 'email_not_confirmed':
+        return _('Confirm your email first: open the link we sent you.');
+      case 'user_already_exists':
+      case 'email_exists':
+        return _('This email already has an account. Sign in with your password.');
+      case 'weak_password':
+        return _('Use a longer password, of at least 6 characters.');
+      case 'over_email_send_rate_limit':
+      case 'over_request_rate_limit':
+        return _('Too many tries. Wait a few minutes and try again.');
+      case 'email_address_invalid':
+        return _('Check the email address.');
+      default:
+        if (/error sending/i.test(error.message))
+          return _("We couldn't send the email. Try again in a few minutes.");
+        return error.message;
+    }
+  };
+
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     // Read credentials from the form's DOM state: Android/iOS password
@@ -92,7 +118,7 @@ export default function EmailPasswordAuth({
     try {
       if (view === 'sign_in') {
         const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
-        if (error) setError(error.message);
+        if (error) setError(errorText(error));
       } else if (view === 'sign_up') {
         const {
           data: { user, session },
@@ -102,18 +128,22 @@ export default function EmailPasswordAuth({
           password,
           options: { emailRedirectTo: redirectTo },
         });
-        if (error) setError(error.message);
+        if (error) setError(errorText(error));
+        // Supabase answers a sign-up for an email that already has an account
+        // with a user that has no identities, and sends no email.
+        else if (user && !session && user.identities?.length === 0)
+          setError(_('This email already has an account. Sign in with your password.'));
         else if (user && !session) setMessage(_('Check your email for the confirmation link'));
       } else if (view === 'magic_link') {
         const { error } = await supabaseClient.auth.signInWithOtp({
           email,
           options: { emailRedirectTo: redirectTo },
         });
-        if (error) setError(error.message);
+        if (error) setError(errorText(error));
         else setMessage(_('Check your email for the magic link'));
       } else {
         const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
-        if (error) setError(error.message);
+        if (error) setError(errorText(error));
         else setMessage(_('Check your email for the password reset link'));
       }
     } finally {
@@ -165,17 +195,28 @@ export default function EmailPasswordAuth({
               {view === 'sign_in' ? _('Your Password') : _('Create a Password')}
             </span>
           </label>
-          <input
-            id='password'
-            name='password'
-            type='password'
-            required
-            placeholder={_('Your password')}
-            autoComplete={view === 'sign_in' ? 'current-password' : 'new-password'}
-            className='input eink-bordered w-full rounded-lg placeholder:text-sm'
-            disabled={loading}
-            onFocus={keepAboveKeyboard}
-          />
+          <div className='relative'>
+            <input
+              id='password'
+              name='password'
+              type={showPassword ? 'text' : 'password'}
+              required
+              placeholder={_('Your password')}
+              autoComplete={view === 'sign_in' ? 'current-password' : 'new-password'}
+              className='input eink-bordered w-full rounded-lg pe-11 placeholder:text-sm'
+              disabled={loading}
+              onFocus={keepAboveKeyboard}
+            />
+            <button
+              type='button'
+              className='text-base-content/60 hover:text-base-content absolute inset-y-0 end-0 flex w-11 items-center justify-center'
+              aria-label={showPassword ? _('Hide password') : _('Show password')}
+              aria-pressed={showPassword}
+              onClick={() => setShowPassword((v) => !v)}
+            >
+              {showPassword ? <FiEyeOff aria-hidden='true' /> : <FiEye aria-hidden='true' />}
+            </button>
+          </div>
         </div>
       )}
       <button type='submit' className='btn btn-primary w-full rounded-lg' disabled={loading}>

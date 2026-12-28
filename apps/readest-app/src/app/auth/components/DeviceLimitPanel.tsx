@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { useTranslation } from '@/hooks/useTranslation';
 import type { SyncDevice } from '@/utils/syncDevices';
 import SyncDeviceList from '@/components/SyncDeviceList';
+import { withBasePath } from '@/utils/basePath';
 
 interface DeviceLimitPanelProps {
   devices: SyncDevice[];
@@ -40,7 +41,13 @@ export default function DeviceLimitPanel({
   return (
     <div className='flex w-full max-w-sm flex-col items-center gap-6'>
       <div className='flex flex-col items-center gap-3 text-center'>
-        <Image src='/icon.png' alt='' width={56} height={56} className='eink-bordered rounded-xl' />
+        <Image
+          src={withBasePath('/icon.png')}
+          alt=''
+          width={56}
+          height={56}
+          className='eink-bordered rounded-xl'
+        />
         <div>
           <h1 className='text-xl font-semibold tracking-tight'>{_('Device limit reached')}</h1>
           <p className='text-base-content/70 mt-1.5 text-sm leading-relaxed'>

@@ -10,9 +10,9 @@ import { themes, themeVariables } from './themes';
 export default plugin(({ addBase }) => {
   addBase(
     Object.fromEntries(
-      themes.flatMap(({ name, colors }) => [
-        [`[data-theme="${name}-light"]`, themeVariables(colors.light, 'light')],
-        [`[data-theme="${name}-dark"]`, themeVariables(colors.dark, 'dark')],
+      themes.flatMap(({ name, colors, scheme }) => [
+        [`[data-theme="${name}-light"]`, themeVariables(colors.light, scheme ?? 'light')],
+        [`[data-theme="${name}-dark"]`, themeVariables(colors.dark, scheme ?? 'dark')],
       ]),
     ),
   );

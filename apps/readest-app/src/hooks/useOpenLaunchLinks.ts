@@ -22,6 +22,7 @@ import { isMainAppWindow } from '@/utils/window';
 import { markLaunchUrl } from '@/utils/deeplinkConsume';
 import { useMakeBookAvailable } from './useMakeBookAvailable';
 import { useTranslation } from './useTranslation';
+import { getAppPathname } from '@/utils/basePath';
 
 // A link tap has nothing to show download progress on, so the download plumbing
 // gets no-op sinks (module-scoped: `makeBookAvailable` is memoized on them).
@@ -112,7 +113,7 @@ export function useOpenLaunchLinks() {
 
       // A mounted reader doesn't re-init on router.push, so switch the book in
       // place (useBooksManager focuses it if open), carrying the cfi.
-      if (window.location.pathname.startsWith('/reader')) {
+      if (getAppPathname().startsWith('/reader')) {
         eventDispatcher.dispatch('open-book-in-reader', { bookHash, cfi });
         return;
       }

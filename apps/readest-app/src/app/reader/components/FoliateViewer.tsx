@@ -1,4 +1,11 @@
 import clsx from 'clsx';
+import { qblTrack } from '@/services/qblAnalytics';
+import {
+  comicPageSettings,
+  detectComic,
+  isQblComic,
+  useQblComicStore,
+} from '@/store/qblComicStore';
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -157,6 +164,7 @@ import ImageContextMenu from './ImageContextMenu';
 import TableViewer from './TableViewer';
 import ExternalLinkConfirm from './ExternalLinkConfirm';
 import { getTTSMiniPlayerClearance } from '../utils/ttsMiniPlayerPosition';
+import { getAppPathname } from '@/utils/basePath';
 
 declare global {
   interface Window {
@@ -244,11 +252,22 @@ const FoliateViewer: React.FC<{
   const { applyEinkMode } = useEinkMode();
   const bookData = getBookData(bookKey);
   const viewState = getViewState(bookKey);
+  const comicDetected = useQblComicStore((s) => s.detected[bookKey]);
+  const setComicDetected = useQblComicStore((s) => s.setDetected);
   const viewSettings = getViewSettings(bookKey);
   // PDF theme colors reach the canvas through CanvasRenderingContext2D.filter,
-  // which WebKit lacks, so a setting synced from another device can't apply here.
+  // which WebKit (Safari, every iPhone browser) lacks. There QBL-OS tints the
+  // page with CSS instead: blended over the skin's background in a light skin,
+  // inverted and blended in a dark one, so the page still takes the skin.
+  // A comic keeps its own colours (QBL-OS comic mode).
   const getPageViewSettings = (vs: ViewSettings): ViewSettings =>
-    appService?.supportsCanvasContext2DFilter ? vs : { ...vs, applyThemeToPDF: false };
+    isQblComic(bookKey, vs)
+      ? comicPageSettings(vs)
+      : appService?.supportsCanvasContext2DFilter
+        ? vs
+        : vs.applyThemeToPDF && bookData?.book?.format === 'PDF'
+          ? { ...vs, applyThemeToPDF: false, overrideColor: true, invertImgColorInDark: true }
+          : vs;
 
   const viewRef = useRef<FoliateView | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -1364,8 +1383,7 @@ const FoliateViewer: React.FC<{
       // Only applies to the primary book — first id in the route's `ids` —
       // so parallel views don't all jump to the same CFI.
       const cfiParam = searchParams?.get('cfi');
-      const idsParam =
-        searchParams?.get('ids') ?? window.location.pathname.split('/reader/')[1] ?? '';
+      const idsParam = searchParams?.get('ids') ?? getAppPathname().split('/reader/')[1] ?? '';
       const primaryId = idsParam.split(BOOK_IDS_SEPARATOR).filter(Boolean)[0];
       const thisId = bookKey.split('-')[0];
       const overrideLocation = !currentCfi && cfiParam && primaryId === thisId ? cfiParam : null;
@@ -1624,7 +1642,43 @@ const FoliateViewer: React.FC<{
     viewSettings?.contrast,
     viewSettings?.hideScrollbar,
     viewSettings?.isEink,
+    viewSettings?.qblComic,
+    comicDetected,
   ]);
+
+  // QBL-OS comic mode: find out whether the book is made of pictures, and on
+  // a phone fit a comic's page to the width of the screen.
+  useEffect(() => {
+    let cancelled = false;
+    detectComic(bookData?.book?.format, bookDoc)
+      .then((isComic) => {
+        if (cancelled) return;
+        setComicDetected(bookKey, isComic);
+        const vs = getViewSettings(bookKey);
+        qblTrack('book_opened', {
+          format: bookData?.book?.format,
+          mode: vs?.scrolled ? 'scroll' : 'pages',
+          comic: isQblComic(bookKey, vs),
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bookKey, bookDoc]);
+
+  const isComic = isQblComic(bookKey, viewSettings);
+  useEffect(() => {
+    const renderer = viewRef.current?.renderer;
+    if (!renderer || bookDoc.rendition?.layout !== 'pre-paginated') return;
+    const narrow = !!appService?.isMobile || window.innerWidth < 768;
+    const zoom =
+      isComic && narrow && !viewSettings?.scrolled ? 'fit-width' : viewSettings?.zoomMode;
+    if (zoom) renderer.setAttribute('zoom', zoom);
+    document.getElementById(`gridcell-${bookKey}`)?.classList.toggle('qbl-comic', isComic);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isComic, viewSettings?.scrolled, viewSettings?.zoomMode, bookKey]);
 
   // A finger on the margins around the pages scrolls the book too.
   useEffect(() => {

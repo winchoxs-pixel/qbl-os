@@ -1,13 +1,14 @@
 import clsx from 'clsx';
 import React, { useEffect, useState } from 'react';
 import { PiUserCircle, PiUserCircleCheck, PiGear, PiChartBar, PiCardsThree } from 'react-icons/pi';
+import { PiCode } from 'react-icons/pi';
 import { PiSun, PiMoon } from 'react-icons/pi';
 import { TbMusicDown, TbSunMoon } from 'react-icons/tb';
 import { MdCloudSync, MdSync, MdSyncProblem, MdOutlineSensors } from 'react-icons/md';
 
 import { useAppRouter } from '@/hooks/useAppRouter';
-import { isTauriAppPlatform, isWebAppPlatform } from '@/services/environment';
-import { DOWNLOAD_READEST_URL } from '@/services/constants';
+import { isTauriAppPlatform } from '@/services/environment';
+import { QBL_SOURCE_URL, isQblAccountsEnabled } from '@/services/qbl';
 import { setReadingStatsDialogVisible } from '@/components/stats/ReadingStatsDialog';
 import { setVocabularyDialogVisible } from '@/components/vocabulary/VocabularyDialog';
 import { setBackupDialogVisible } from '@/app/library/components/BackupWindow';
@@ -125,8 +126,14 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ onPullLibrary, setIsDropdow
     setIsDropdownOpen?.(false);
   };
 
-  const downloadReadest = () => {
-    window.open(DOWNLOAD_READEST_URL, '_blank');
+  const openQblConsole = () => {
+    router.push('/library');
+    setIsDropdownOpen?.(false);
+  };
+
+  // AGPL: QBL-OS offers its own source code to everyone who uses it.
+  const openSourceCode = () => {
+    window.open(QBL_SOURCE_URL, '_blank', 'noopener');
     setIsDropdownOpen?.(false);
   };
 
@@ -377,9 +384,9 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ onPullLibrary, setIsDropdow
             <MenuItem label={_('Sync Settings')} onClick={handleSyncSettings} />
           </ul>
         </MenuItem>
-      ) : (
+      ) : isQblAccountsEnabled() ? (
         <MenuItem label={_('Sign In')} Icon={PiUserCircle} onClick={handleUserLogin}></MenuItem>
-      )}
+      ) : null}
 
       <MenuItem
         label={_('Cloud File Transfers')}
@@ -507,11 +514,14 @@ const SettingsMenu: React.FC<SettingsMenuProps> = ({ onPullLibrary, setIsDropdow
         </ul>
       </MenuItem>
       <hr aria-hidden='true' className='border-base-200 my-1' />
-      {user && userProfilePlan === 'free' && (
+      {isQblAccountsEnabled() && user && userProfilePlan === 'free' && (
         <MenuItem label={_('Upgrade to Readest Premium')} onClick={handleUpgrade} />
       )}
-      {isWebAppPlatform() && <MenuItem label={_('Download Readest')} onClick={downloadReadest} />}
-      <MenuItem label={_('About Readest')} onClick={showAboutReadest} />
+      {typeof window !== 'undefined' && window.location.search.includes('vista=clasica') && (
+        <MenuItem label={_('QBL-OS console')} onClick={openQblConsole} />
+      )}
+      <MenuItem label={_('Source code')} Icon={PiCode} onClick={openSourceCode} />
+      <MenuItem label={_('About QBL-OS')} onClick={showAboutReadest} />
     </Menu>
   );
 };

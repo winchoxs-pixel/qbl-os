@@ -10,10 +10,20 @@ declare global {
 
 declare const self: ServiceWorkerGlobalScope;
 
+// QBL-OS: the app may live under a path (www.quebuenlibro.com/qbl-os). The
+// worker sits at <base>/sw.js, so its own address gives the base.
+const BASE = self.location.pathname.replace(/\/sw\.js$/, '');
+const appPath = (pathname: string) =>
+  BASE && (pathname === BASE || pathname.startsWith(`${BASE}/`))
+    ? pathname.slice(BASE.length) || '/'
+    : pathname;
+
 // The pages the app renders on the client: the library at `/` and `/library`,
 // and the reader.
-const isClientRoute = ({ pathname }: URL) =>
-  pathname === '/' || ['/library', '/reader'].some((route) => pathname.startsWith(route));
+const isClientRoute = ({ pathname }: URL) => {
+  const path = appPath(pathname);
+  return path === '/' || ['/library', '/reader'].some((route) => path.startsWith(route));
+};
 const isAppPage = (url: URL) => url.origin === self.location.origin && isClientRoute(url);
 
 // A picture from another site that isn't requested with CORS. The browser has to
@@ -26,7 +36,8 @@ const isForeignPicture = (url: URL, request: Request) =>
 
 // The page route reads `pages` by the first path segment, so one saved reader
 // serves every book.
-const pageCacheKey = ({ origin, pathname }: URL) => `${origin}/${pathname.split('/')[1]}`;
+const pageCacheKey = ({ origin, pathname }: URL) =>
+  `${origin}${BASE}/${appPath(pathname).split('/')[1]}`;
 
 const PAGE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
 
@@ -39,7 +50,7 @@ const serwist = new Serwist({
   fallbacks: {
     entries: [
       {
-        url: '/offline',
+        url: `${BASE}/offline`,
         matcher({ request }) {
           return request.destination === 'document';
         },
@@ -121,7 +132,7 @@ const serwist = new Serwist({
         // Downloads and same-origin OPDS requests ask not to be stored.
         if (
           request.cache === 'no-store' ||
-          url.pathname.startsWith('/api/') ||
+          appPath(url.pathname).startsWith('/api/') ||
           isForeignPicture(url, request)
         ) {
           return false;

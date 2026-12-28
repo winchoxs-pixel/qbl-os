@@ -64,6 +64,7 @@ import AniListLinkDialog from './anilist/AniListLinkDialog';
 import ModalPortal from '@/components/ModalPortal';
 import NotebookTransitionAlert from './notebook/NotebookTransitionAlert';
 import OpeningCover from './OpeningCover';
+import { getAppPathname } from '@/utils/basePath';
 
 // Loaded when it opens: it brings the AI providers, highlight.js and the Notion export with it.
 const SettingsDialog = dynamic(() => import('@/components/settings/SettingsDialog'), {
@@ -167,7 +168,7 @@ const ReaderContent: React.FC<{ ids?: string; settings: SystemSettings }> = ({ i
     if (isInitiating.current) return;
     isInitiating.current = true;
 
-    const pathname = window.location.pathname;
+    const pathname = getAppPathname();
     const bookIds = ids || searchParams?.get('ids') || pathname.split('/reader/')[1] || '';
     const requestedIds = bookIds.split(BOOK_IDS_SEPARATOR).filter(Boolean);
 

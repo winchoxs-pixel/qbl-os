@@ -21,8 +21,17 @@ const exportOutput = appPlatform !== 'web' && !isDev;
 // deploy — which forces standalone itself via NEXT_PRIVATE_STANDALONE.
 const standaloneOutput = !exportOutput && process.env['BUILD_STANDALONE'] === 'true';
 
+// QBL-OS: the web app can live under a path of another site, e.g.
+// www.quebuenlibro.com/qbl-os, which forwards that path here. Only the web
+// build takes it; the desktop and phone apps keep their own root.
+const basePath =
+  appPlatform === 'web'
+    ? (process.env['NEXT_PUBLIC_BASE_PATH'] ?? '').trim().replace(/\/+$/, '')
+    : '';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  basePath: basePath || undefined,
   // Ensure Next.js uses SSG instead of SSR
   // https://nextjs.org/docs/pages/building-your-application/deploying/static-exports
   // The Docker production image opts into a self-contained `.next/standalone`
@@ -138,6 +147,12 @@ const nextConfig = {
           'marked',
         ]),
   ],
+  async redirects() {
+    // Opening the bare address of this deployment goes to the app under its path.
+    return basePath
+      ? [{ source: '/', destination: basePath, basePath: false, permanent: false }]
+      : [];
+  },
   async rewrites() {
     return [
       {
@@ -197,7 +212,10 @@ const withPWA = pwaDisabled
       // precaches by default. A new revision makes every build fetch it again.
       manifestTransforms: [
         async (manifest) => ({
-          manifest: [...manifest, { url: '/offline', revision: randomUUID(), size: 0 }],
+          manifest: [
+            ...manifest,
+            { url: `${basePath}/offline`, revision: randomUUID(), size: 0 },
+          ],
           warnings: [],
         }),
       ],
@@ -208,7 +226,8 @@ const withPWA = pwaDisabled
       reloadOnOnline: true,
       disable: false,
       register: true,
-      scope: '/',
+      // Serwist registers /sw.js and its scope under the base path.
+      scope: `${basePath}/`,
     });
 
 const withAnalyzer = withBundleAnalyzer({
