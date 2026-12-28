@@ -3556,5 +3556,6 @@
   "Confirm your email first: open the link we sent you.": "Primero confirma tu correo: abre el enlace que te enviamos.",
   "Use a longer password, of at least 6 characters.": "Usa una contraseña más larga, de al menos 6 caracteres.",
   "Too many tries. Wait a few minutes and try again.": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
-  "Check the email address.": "Revisa la dirección de correo."
+  "Check the email address.": "Revisa la dirección de correo.",
+  "We couldn't send the email. Try again in a few minutes.": "No pudimos enviar el correo. Inténtalo de nuevo en unos minutos."
 }

@@ -84,3 +84,17 @@ describe('QBL-OS sign-in errors', () => {
     expect(view.queryByText('Invalid login credentials')).toBeNull();
   });
 });
+
+describe('QBL-OS password box', () => {
+  test('shows and hides the password', () => {
+    const view = render(
+      <AuthPanel supabaseClient={{} as SupabaseClient} onProviderSignIn={vi.fn()} />,
+    );
+    const input = view.getByLabelText('Your Password') as HTMLInputElement;
+    expect(input.type).toBe('password');
+    fireEvent.click(view.getByLabelText('Show password'));
+    expect(input.type).toBe('text');
+    fireEvent.click(view.getByLabelText('Hide password'));
+    expect(input.type).toBe('password');
+  });
+});

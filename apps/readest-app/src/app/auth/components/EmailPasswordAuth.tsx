@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { FiEye, FiEyeOff } from 'react-icons/fi';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useTranslation } from '@/hooks/useTranslation';
 
@@ -32,6 +33,7 @@ export default function EmailPasswordAuth({
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [keyboardInset, setKeyboardInset] = useState(0);
+  const [showPassword, setShowPassword] = useState(false);
 
   const hasPassword = view === 'sign_in' || view === 'sign_up';
 
@@ -97,6 +99,8 @@ export default function EmailPasswordAuth({
       case 'email_address_invalid':
         return _('Check the email address.');
       default:
+        if (/error sending/i.test(error.message))
+          return _("We couldn't send the email. Try again in a few minutes.");
         return error.message;
     }
   };
@@ -191,17 +195,28 @@ export default function EmailPasswordAuth({
               {view === 'sign_in' ? _('Your Password') : _('Create a Password')}
             </span>
           </label>
-          <input
-            id='password'
-            name='password'
-            type='password'
-            required
-            placeholder={_('Your password')}
-            autoComplete={view === 'sign_in' ? 'current-password' : 'new-password'}
-            className='input eink-bordered w-full rounded-lg placeholder:text-sm'
-            disabled={loading}
-            onFocus={keepAboveKeyboard}
-          />
+          <div className='relative'>
+            <input
+              id='password'
+              name='password'
+              type={showPassword ? 'text' : 'password'}
+              required
+              placeholder={_('Your password')}
+              autoComplete={view === 'sign_in' ? 'current-password' : 'new-password'}
+              className='input eink-bordered w-full rounded-lg pe-11 placeholder:text-sm'
+              disabled={loading}
+              onFocus={keepAboveKeyboard}
+            />
+            <button
+              type='button'
+              className='text-base-content/60 hover:text-base-content absolute inset-y-0 end-0 flex w-11 items-center justify-center'
+              aria-label={showPassword ? _('Hide password') : _('Show password')}
+              aria-pressed={showPassword}
+              onClick={() => setShowPassword((v) => !v)}
+            >
+              {showPassword ? <FiEyeOff aria-hidden='true' /> : <FiEye aria-hidden='true' />}
+            </button>
+          </div>
         </div>
       )}
       <button type='submit' className='btn btn-primary w-full rounded-lg' disabled={loading}>
