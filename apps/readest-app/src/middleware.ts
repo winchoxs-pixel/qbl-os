@@ -75,5 +75,7 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.json).*)'],
+  // '/' on its own: under a base path (/qbl-os) the pattern below doesn't match
+  // the bare base, which then lost the cross-origin isolation headers.
+  matcher: ['/', '/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.json).*)'],
 };
