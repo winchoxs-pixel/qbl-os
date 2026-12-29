@@ -62,6 +62,9 @@ export default function GDriveCallback() {
           googleDrive: {
             ...s.googleDrive,
             accountLabel: accountLabel ?? s.googleDrive?.accountLabel,
+            // QBL-OS: the reader connects Drive to keep their books there, so
+            // the book files travel too, not just progress and notes.
+            syncBooks: true,
           },
         }));
         eventDispatcher.dispatch('toast', { type: 'info', message: _('Connected') });

@@ -453,9 +453,11 @@ describe('getReadyFileSyncBackends', () => {
     expect(getReadyFileSyncBackends(settings)).toEqual(['webdav', 'gdrive']);
   });
 
-  test('excludes everything when the plan gate pauses third-party sync', () => {
+  // QBL-OS: no paywall (CLOUD_SYNC_REQUIRES_PREMIUM = false), so a free plan
+  // keeps its own cloud sync running.
+  test('keeps third-party sync on a free plan while the paywall is off', () => {
     setCachedUserPlan('free');
-    expect(getReadyFileSyncBackends(settings)).toEqual([]);
+    expect(getReadyFileSyncBackends(settings)).not.toEqual([]);
   });
 
   test('rules icloud out off Apple platforms (canBackendRun false)', () => {
