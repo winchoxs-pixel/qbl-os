@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import { useEnv } from '@/context/EnvContext';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useFileSyncStore } from '@/store/fileSyncStore';
+import { useLibraryStore } from '@/store/libraryStore';
 import { eventDispatcher } from '@/utils/event';
 import {
   runGoogleDriveConnect,
@@ -34,7 +35,6 @@ const QblDrive: React.FC = () => {
   const { envConfig } = useEnv();
   const drive = useSettingsStore((s) => s.settings?.googleDrive);
   const syncing = useFileSyncStore((s) => s.byKind.gdrive?.isSyncing ?? false);
-  const progressLabel = useFileSyncStore((s) => s.byKind.gdrive?.progressLabel ?? null);
   const lastError = useFileSyncStore((s) => s.lastErrorByKind.gdrive ?? null);
   const [busy, setBusy] = useState(false);
 
@@ -120,17 +120,17 @@ const QblDrive: React.FC = () => {
               folder: SYNC_BASE_DIR,
             })}
           </p>
-          {tokenOk ? (
+          {tokenOk && syncing && <QblDriveBar />}
+          {tokenOk && !syncing && (
             <p className='qbl-muted m-0 text-[13px]' aria-live='polite'>
-              {syncing
-                ? (progressLabel ?? _('Syncing…'))
-                : lastError
-                  ? _('The last sync failed. Try again.')
-                  : lastSynced
-                    ? _('Last synced: {{when}}', { when: lastSynced })
-                    : _('Not synced yet.')}
+              {lastError
+                ? _('The last sync failed. Try again.')
+                : lastSynced
+                  ? _('Last synced: {{when}}', { when: lastSynced })
+                  : _('Not synced yet.')}
             </p>
-          ) : (
+          )}
+          {!tokenOk && (
             <p className='m-0 text-[13px]' role='status'>
               {_(
                 'Google asks you to sign in again from time to time. Reconnect to save and bring your books.',
@@ -172,6 +172,97 @@ const QblDrive: React.FC = () => {
   );
 };
 
+/** Set by the sign-in return page: the reader just connected Drive here. */
+export const JUST_CONNECTED_KEY = 'qbl_drive_just_connected';
+/** How long the "looking for your books" line may wait for a first sync. */
+const JUST_CONNECTED_MS = 60_000;
+
+/**
+ * True from the moment the reader comes back from Google until the first sync
+ * after it ends, so a new device shows that it is working before anything
+ * arrives. It also starts that sync at once instead of after the usual pause.
+ */
+const useJustConnected = (): boolean => {
+  const _ = useTranslation();
+  const { envConfig } = useEnv();
+  const syncing = useFileSyncStore((s) => s.byKind.gdrive?.isSyncing ?? false);
+  const libraryLoaded = useLibraryStore((s) => s.libraryLoaded);
+  const [active, setActive] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const at = Number(window.sessionStorage.getItem(JUST_CONNECTED_KEY) ?? 0);
+    return at > 0 && Date.now() - at < JUST_CONNECTED_MS;
+  });
+  const started = useRef(false);
+  const sawSync = useRef(false);
+
+  useEffect(() => {
+    if (!active) return;
+    if (syncing) sawSync.current = true;
+    if (sawSync.current && !syncing) {
+      window.sessionStorage.removeItem(JUST_CONNECTED_KEY);
+      setActive(false);
+    }
+  }, [active, syncing]);
+
+  useEffect(() => {
+    if (!active || started.current || !libraryLoaded) return;
+    started.current = true;
+    void runFileLibrarySyncPass(envConfig, _);
+  }, [active, libraryLoaded, envConfig, _]);
+
+  useEffect(() => {
+    if (!active) return;
+    const timer = setTimeout(() => {
+      window.sessionStorage.removeItem(JUST_CONNECTED_KEY);
+      setActive(false);
+    }, JUST_CONNECTED_MS);
+    return () => clearTimeout(timer);
+  }, [active]);
+
+  return active;
+};
+
+/**
+ * The sync bar: "Bringing your books: 2 of 5" with a filling bar, or a moving
+ * bar while Drive is still being read and the count isn't known yet.
+ */
+export const QblDriveBar: React.FC = () => {
+  const _ = useTranslation();
+  const progress = useFileSyncStore((s) => s.byKind.gdrive);
+  const done = progress?.done ?? null;
+  const total = progress?.total ?? null;
+  const counted = total !== null && total > 0 && done !== null;
+  const pct = counted ? Math.min(100, Math.round(((done + 1) / total) * 100)) : 0;
+  const label = counted
+    ? _('Syncing your books with Google Drive: {{n}} of {{total}}', {
+        n: Math.min(done + 1, total),
+        total,
+      })
+    : _('Looking for your books in Google Drive…');
+
+  return (
+    <div className='flex w-full flex-col gap-1.5' role='status' aria-live='polite'>
+      <span className='text-[13px]'>{label}</span>
+      {progress?.progressDetail && (
+        <span className='qbl-muted truncate text-xs'>{progress.progressDetail}</span>
+      )}
+      <div
+        className='qbl-progress qbl-drive-bar'
+        role='progressbar'
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={counted ? pct : undefined}
+      >
+        <div
+          className={counted ? undefined : 'qbl-drive-bar-moving'}
+          style={counted ? { width: `${pct}%` } : undefined}
+        />
+      </div>
+    </div>
+  );
+};
+
 /**
  * A line in the library itself, so a reader on a new device finds their books:
  * an empty library offers to bring them from Drive, and a library whose Drive
@@ -184,6 +275,7 @@ export const QblDriveNotice: React.FC<{ empty: boolean }> = ({ empty }) => {
   const [busy, setBusy] = useState(false);
   const enabled = !!drive?.enabled;
   const tokenOk = enabled && hasValidWebDriveToken();
+  const justConnected = useJustConnected();
 
   const connect = async () => {
     if (busy) return;
@@ -197,6 +289,15 @@ export const QblDriveNotice: React.FC<{ empty: boolean }> = ({ empty }) => {
     }
   };
 
+  // While books come and go, the bar says so; nothing else is shown.
+  if (tokenOk && (syncing || justConnected)) {
+    return (
+      <div className='qbl-drive-notice' data-testid='qbl-drive-notice'>
+        <QblDriveBar />
+      </div>
+    );
+  }
+
   let text: string | null = null;
   let action: string | null = null;
   if (!enabled && empty) {
@@ -207,8 +308,6 @@ export const QblDriveNotice: React.FC<{ empty: boolean }> = ({ empty }) => {
       ? _('Reconnect Google Drive to bring your books to this device.')
       : _('Google asks you to sign in again. Reconnect to keep your books in sync.');
     action = _('Reconnect');
-  } else if (enabled && empty && syncing) {
-    text = _('Bringing your books from Google Drive…');
   }
   if (!text) return null;
 

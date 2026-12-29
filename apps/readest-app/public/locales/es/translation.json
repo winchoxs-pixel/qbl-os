@@ -3595,5 +3595,6 @@
   "Are your books in Google Drive?": "¿Tus libros están en Google Drive?",
   "Reconnect Google Drive to bring your books to this device.": "Vuelve a conectar Google Drive para traer tus libros a este equipo.",
   "Google asks you to sign in again. Reconnect to keep your books in sync.": "Google pide volver a entrar. Vuelve a conectar para mantener tus libros al día.",
-  "Bringing your books from Google Drive…": "Trayendo tus libros desde Google Drive…"
+  "Syncing your books with Google Drive: {{n}} of {{total}}": "Sincronizando tus libros con Google Drive: {{n}} de {{total}}",
+  "Looking for your books in Google Drive…": "Buscando tus libros en Google Drive…"
 }

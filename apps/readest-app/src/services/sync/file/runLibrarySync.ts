@@ -135,13 +135,15 @@ const syncOneBackend = async (
     fullSync: false,
     concurrency: 6,
     deviceId,
-    onProgress: ({ index, total, action }) => {
+    onProgress: ({ book, index, total, action }) => {
       const label = action === 'downloading' ? _('Downloading') : _('Uploading');
       useFileSyncStore
         .getState()
         .updateProgress(
           kind,
           _('{{action}} {{n}} / {{total}}', { action: label, n: index + 1, total }),
+          book?.title || null,
+          { done: index, total },
         );
     },
   });

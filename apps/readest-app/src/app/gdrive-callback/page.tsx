@@ -46,6 +46,8 @@ export default function GDriveCallback() {
         if (!tokens) throw new Error('no access token returned');
 
         saveWebDriveToken(tokens);
+        // QBL-OS: the library shows "looking for your books" and syncs at once.
+        window.sessionStorage.setItem('qbl_drive_just_connected', String(Date.now()));
 
         const accountLabel = await new WebDriveAuth(
           globalThis.fetch.bind(globalThis) as unknown as FetchFn,

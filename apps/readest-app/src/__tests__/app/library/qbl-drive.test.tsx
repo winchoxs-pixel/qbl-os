@@ -22,6 +22,10 @@ vi.mock('@/store/fileSyncStore', () => ({
   useFileSyncStore: (selector: (s: unknown) => unknown) => selector(syncState),
 }));
 
+vi.mock('@/store/libraryStore', () => ({
+  useLibraryStore: (selector: (s: unknown) => unknown) => selector({ libraryLoaded: true }),
+}));
+
 const runGoogleDriveConnect = vi.fn(async () => ({ accountLabel: null }));
 const runGoogleDriveDisconnect = vi.fn(async () => undefined);
 vi.mock('@/services/sync/providers/gdrive/googleDriveConnect', () => ({
@@ -125,5 +129,44 @@ describe('QblDriveNotice', () => {
     const { QblDriveNotice } = await import('@/app/library/components/qbl/QblDrive');
     render(<QblDriveNotice empty={false} />);
     expect(screen.queryByTestId('qbl-drive-notice')).toBeNull();
+  });
+});
+
+describe('QblDriveBar', () => {
+  afterEach(() => {
+    cleanup();
+    sessionStorage.clear();
+  });
+
+  it('counts the books as they come', async () => {
+    const { QblDriveBar } = await import('@/app/library/components/qbl/QblDrive');
+    syncState = {
+      byKind: { gdrive: { isSyncing: true, done: 1, total: 5, progressDetail: 'Drácula' } },
+      lastErrorByKind: {},
+    };
+    render(<QblDriveBar />);
+    expect(screen.getByText('Syncing your books with Google Drive: 2 of 5')).toBeTruthy();
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('40');
+    expect(screen.getByText('Drácula')).toBeTruthy();
+  });
+
+  it('shows a moving bar before the count is known', async () => {
+    const { QblDriveBar } = await import('@/app/library/components/qbl/QblDrive');
+    syncState = { byKind: { gdrive: { isSyncing: true } }, lastErrorByKind: {} };
+    render(<QblDriveBar />);
+    expect(screen.getByText('Looking for your books in Google Drive…')).toBeTruthy();
+  });
+
+  it('right after connecting, the library shows the bar and syncs at once', async () => {
+    const { QblDriveNotice, JUST_CONNECTED_KEY } = await import(
+      '@/app/library/components/qbl/QblDrive'
+    );
+    sessionStorage.setItem(JUST_CONNECTED_KEY, String(Date.now()));
+    driveSettings = { enabled: true };
+    tokenOk = true;
+    syncState = { byKind: {}, lastErrorByKind: {} };
+    render(<QblDriveNotice empty />);
+    expect(screen.getByText('Looking for your books in Google Drive…')).toBeTruthy();
+    expect(runFileLibrarySyncPass).toHaveBeenCalledTimes(1);
   });
 });

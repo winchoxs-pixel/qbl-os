@@ -32,6 +32,9 @@ export interface ProviderSyncProgress {
   progressDetail: string | null;
   /** Wall-clock millis when this backend's run kicked off, or null. */
   startedAt: number | null;
+  /** QBL-OS progress bar: books handled so far and in all, when known. */
+  done?: number | null;
+  total?: number | null;
 }
 
 /** Stable idle snapshot, so absent-backend selectors keep a constant identity. */
@@ -73,7 +76,12 @@ interface FileSyncState {
    * {@link beginSync}); it is a no-op when the lock is free.
    */
   switchSync: (kind: FileSyncBackendKind, label: string) => void;
-  updateProgress: (kind: FileSyncBackendKind, label: string, detail?: string | null) => void;
+  updateProgress: (
+    kind: FileSyncBackendKind,
+    label: string,
+    detail?: string | null,
+    counts?: { done: number; total: number },
+  ) => void;
   endSync: (kind: FileSyncBackendKind) => void;
   setLastError: (kind: FileSyncBackendKind, message: string | null) => void;
 }
@@ -121,7 +129,7 @@ export const useFileSyncStore = create<FileSyncState>((set, get) => ({
       };
     }),
 
-  updateProgress: (kind, label, detail = null) =>
+  updateProgress: (kind, label, detail = null, counts) =>
     set((s) => ({
       byKind: {
         ...s.byKind,
@@ -130,6 +138,7 @@ export const useFileSyncStore = create<FileSyncState>((set, get) => ({
           isSyncing: true,
           progressLabel: label,
           progressDetail: detail,
+          ...(counts ? { done: counts.done, total: counts.total } : {}),
         },
       },
     })),
