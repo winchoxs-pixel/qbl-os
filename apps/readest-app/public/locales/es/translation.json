@@ -3579,5 +3579,7 @@
   "Your account: {{email}}": "Tu cuenta: {{email}}",
   "Your books": "Tus libros",
   "finished": "terminado",
-  "not started": "sin empezar"
+  "not started": "sin empezar",
+  "Shelf": "Estante",
+  "View": "Vista"
 }

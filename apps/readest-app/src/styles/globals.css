@@ -2178,10 +2178,13 @@
   background: var(--color-base-200);
 }
 .qbl-mini-cover {
+  position: relative;
   width: 56px;
-  height: 78px;
+  height: 84px;
   flex: none;
-  border-radius: 6px;
+  overflow: hidden;
+  border-radius: 5px;
+  box-shadow: 0 6px 14px -8px rgb(0 0 0 / 0.5);
 }
 .qbl-progress {
   height: 6px;
@@ -2354,9 +2357,12 @@
   text-align: start;
 }
 .qbl-row-cover {
+  position: relative;
   width: 36px;
-  height: 50px;
-  border-radius: 4px;
+  height: 54px;
+  overflow: hidden;
+  border-radius: 3px;
+  box-shadow: 0 3px 8px -5px rgb(0 0 0 / 0.5);
 }
 .qbl-row-title {
   display: block;
@@ -2395,7 +2401,7 @@
   }
   .qbl-row-cover {
     width: 30px;
-    height: 42px;
+    height: 45px;
   }
   .qbl-row-meta,
   .qbl-chevron {
@@ -2410,6 +2416,119 @@
     align-items: center;
     gap: 10px;
   }
+}
+/* The shelf: covers in rows, like a bookshop's table. */
+.qbl-shelf {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 520px) {
+  .qbl-shelf {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 768px) {
+  .qbl-shelf {
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    gap: 26px 18px;
+  }
+}
+.qbl-shelf > li {
+  position: relative;
+  min-width: 0;
+}
+.qbl-shelf-item {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 6px;
+  text-align: start;
+}
+.qbl-shelf-cover {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 5px;
+  box-shadow:
+    0 12px 22px -14px rgb(0 0 0 / 0.6),
+    0 2px 4px rgb(0 0 0 / 0.12);
+  transition: transform 0.15s ease;
+}
+.qbl-shelf-item:hover .qbl-shelf-cover {
+  transform: translateY(-3px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .qbl-shelf-cover {
+    transition: none;
+  }
+}
+@media (min-width: 768px) {
+  .qbl-shelf > li.qbl-on .qbl-shelf-cover {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 3px;
+  }
+}
+.qbl-shelf-progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  height: 5px;
+  background: rgb(0 0 0 / 0.35);
+}
+.qbl-shelf-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+}
+.qbl-shelf-title.qbl-row-title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.qbl-shelf-meta {
+  overflow: hidden;
+  margin-top: -3px;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qbl-shelf .qbl-check {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 2;
+  margin: 0;
+}
+.qbl-view-toggle {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--color-base-200);
+}
+.qbl-view-toggle button {
+  display: inline-flex;
+  width: 36px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  color: var(--color-neutral-content);
+}
+.qbl-view-toggle button.qbl-on {
+  background: var(--color-base-100);
+  color: var(--color-base-content);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
 }
 .qbl-check {
   width: 22px;
@@ -2438,17 +2557,13 @@
   background: var(--color-base-200);
 }
 .qbl-cover {
-  display: flex;
-  width: 84px;
-  height: 118px;
+  position: relative;
+  width: 96px;
+  height: 144px;
   flex: none;
-  align-items: flex-end;
-  padding: 8px;
-  border-radius: 8px;
-  color: #f3efdf;
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 1.2;
+  overflow: hidden;
+  border-radius: 6px;
+  box-shadow: 0 12px 24px -14px rgb(0 0 0 / 0.6);
 }
 .qbl-sheet-backdrop {
   position: fixed;
