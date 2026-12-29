@@ -133,7 +133,26 @@ export const aboutUrl = (): string => `${ABOUT_ENDPOINT}?fields=user(displayName
  * Drive omits unrequested fields entirely, so this is the contract for what the
  * provider can read back: enough to build a {@link FileEntry}.
  */
-const FILE_FIELDS = 'id,name,mimeType,size,modifiedTime,md5Checksum';
+const FILE_FIELDS = 'id,name,mimeType,size,modifiedTime,md5Checksum,appProperties';
+
+/**
+ * Private (per-app) property that ties a QBL-OS book folder to its book hash.
+ * The folder itself carries a readable name ("Title — Author"); the sync layer
+ * keeps addressing it by hash through this property.
+ */
+export const BOOK_HASH_PROPERTY = 'qblHash';
+
+/**
+ * `files.list` `q` to find a book folder under the books folder: by the hash
+ * property, or by a bare hash name (folders made before readable names).
+ */
+export const bookDirQuery = (hash: string, parentId: string): string =>
+  `'${parentId}' in parents and trashed = false and ` +
+  `(appProperties has { key='${BOOK_HASH_PROPERTY}' and value='${escapeDriveLiteral(hash)}' } ` +
+  `or name = '${escapeDriveLiteral(hash)}')`;
+
+/** URL to rename a file and/or set its appProperties (metadata PATCH). */
+export const patchMetadataUrl = (fileId: string): string => `${FILES_ENDPOINT}/${fileId}?fields=id`;
 
 /**
  * Build a `files.list` request URL for the given query, asking for the

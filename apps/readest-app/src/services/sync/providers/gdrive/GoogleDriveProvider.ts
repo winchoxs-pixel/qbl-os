@@ -44,6 +44,8 @@ import {
   FileSyncProvider,
 } from '@/services/sync/file/provider';
 import {
+  BOOK_HASH_PROPERTY,
+  bookDirQuery,
   childrenQuery,
   deleteUrl,
   FILES_ENDPOINT,
@@ -54,6 +56,7 @@ import {
   mediaUpdateUrl,
   metadataUrl,
   multipartUploadUrl,
+  patchMetadataUrl,
   resumableCreateUrl,
   resumableUpdateUrl,
 } from './driveRest';
@@ -75,7 +78,19 @@ export type SleepFn = (ms: number) => Promise<void>;
 
 export interface GoogleDriveProviderOptions {
   sleep?: SleepFn;
+  /**
+   * QBL-OS: readable names for the per-book folders. Given a book hash, the
+   * name to show in Drive ("Title — Author"), or null when unknown. With it,
+   * book folders are created under that name and tagged with their hash in a
+   * private appProperty; the sync layer still sees `<books>/<hash>` paths.
+   */
+  bookFolderName?: (hash: string) => string | null;
+  /** Logical path of the books folder (e.g. `/Qué buen libro/books`). */
+  booksDirPath?: string;
 }
+
+/** The upstream name of the books folder, renamed by QBL-OS (see findFolder). */
+const LEGACY_BOOKS_DIR = 'books';
 
 /** Drive's real root, which `drive.file` scope makes our private namespace root. */
 const DRIVE_ROOT_ID = 'root';
@@ -148,6 +163,7 @@ interface DriveFile {
   size?: string;
   modifiedTime?: string;
   md5Checksum?: string;
+  appProperties?: Record<string, string>;
 }
 
 /** Shape of a `files.list` response page. */
@@ -316,11 +332,84 @@ class DriveProviderImpl {
    */
   private readonly folderLocks = new Map<string, Promise<string>>();
 
+  /** Drive ids of the books folder, whose children are named for people. */
+  private readonly booksDirIds = new Set<string>();
+
   constructor(
     private readonly auth: DriveAuth,
     private readonly fetchFn: FetchFn,
     private readonly sleep: SleepFn = defaultSleep,
+    private readonly bookFolderName?: (hash: string) => string | null,
+    private readonly booksDirPath?: string,
   ) {}
+
+  /** Remember the books folder's id when its path resolves. */
+  private noteId(path: string, id: string): void {
+    this.idCache.set(path, id);
+    if (this.bookFolderName && this.booksDirPath && path === this.booksDirPath) {
+      this.booksDirIds.add(id);
+    }
+  }
+
+  private isBooksDir(parentId: string): boolean {
+    return !!this.bookFolderName && this.booksDirIds.has(parentId);
+  }
+
+  /** "Title — Author" made safe for a folder name, or null when unknown. */
+  private readableBookName(hash: string): string | null {
+    const raw = this.bookFolderName?.(hash);
+    if (!raw) return null;
+    const name = raw
+      .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 120)
+      .trim();
+    return name || null;
+  }
+
+  /**
+   * Find a folder on the way down a path. QBL-OS renamed the books folder
+   * (`books` -> `Libros`): when the new name is missing but the old one is
+   * there, rename it in place so the books already in Drive keep syncing.
+   */
+  private async findFolder(
+    prefix: string,
+    segment: string,
+    parentId: string,
+  ): Promise<string | null> {
+    const found = await this.findChild(segment, parentId);
+    if (found !== null || !this.booksDirPath || prefix !== this.booksDirPath) return found;
+    if (segment === LEGACY_BOOKS_DIR) return null;
+    const legacy = await this.findChild(LEGACY_BOOKS_DIR, parentId);
+    if (legacy === null) return null;
+    try {
+      const res = await this.authedFetch(patchMetadataUrl(legacy), HTTP_PATCH, {
+        headers: { [CONTENT_TYPE_HEADER]: JSON_CONTENT_TYPE },
+        body: JSON.stringify({ name: segment }),
+      });
+      await this.ensureOk(res, 'set metadata', segment);
+    } catch (e) {
+      console.warn('[gdrive] could not rename the books folder', e);
+    }
+    return legacy;
+  }
+
+  /**
+   * Give a book folder its readable name and hash tag. Best effort: a failure
+   * leaves the folder as it was, which still syncs.
+   */
+  private async renameBookDir(id: string, hash: string, name: string): Promise<void> {
+    try {
+      const res = await this.authedFetch(patchMetadataUrl(id), HTTP_PATCH, {
+        headers: { [CONTENT_TYPE_HEADER]: JSON_CONTENT_TYPE },
+        body: JSON.stringify({ name, appProperties: { [BOOK_HASH_PROPERTY]: hash } }),
+      });
+      await this.ensureOk(res, 'set metadata', name);
+    } catch (e) {
+      console.warn('[gdrive] could not rename book folder', hash, e);
+    }
+  }
 
   async readText(path: string): Promise<string | null> {
     logDriveOp('readText', path);
@@ -356,10 +445,21 @@ class DriveProviderImpl {
       const res = await this.authedFetch(listUrl(childrenQuery(folderId), pageToken), HTTP_GET);
       await this.ensureOk(res, 'list', path);
       const data = (await res.json()) as DriveFileListPage;
+      const booksDir = this.isBooksDir(folderId);
       for (const file of data.files ?? []) {
-        const childPath = joinAbs(path, file.name ?? file.id);
-        this.idCache.set(childPath, file.id);
-        entries.push(toFileEntry(childPath, file));
+        // In the books folder a child is known by its hash, whatever name
+        // people see in Drive.
+        const hash = booksDir ? (file.appProperties?.[BOOK_HASH_PROPERTY] ?? file.name) : undefined;
+        const childName = hash ?? file.name ?? file.id;
+        const childPath = joinAbs(path, childName);
+        this.noteId(childPath, file.id);
+        entries.push({ ...toFileEntry(childPath, file), name: childName });
+        if (booksDir && hash && file.mimeType === FOLDER_MIME) {
+          const readable = this.readableBookName(hash);
+          if (readable && (file.name !== readable || !file.appProperties?.[BOOK_HASH_PROPERTY])) {
+            await this.renameBookDir(file.id, hash, readable);
+          }
+        }
       }
       pageToken = data.nextPageToken;
     } while (pageToken);
@@ -542,9 +642,9 @@ class DriveProviderImpl {
       if (create) {
         parentId = await this.resolveOrCreateFolder(prefix, segment, parentId);
       } else {
-        const childId = await this.findChild(segment, parentId);
+        const childId = await this.findFolder(prefix, segment, parentId);
         if (childId === null) return null;
-        this.idCache.set(prefix, childId);
+        this.noteId(prefix, childId);
         parentId = childId;
       }
     }
@@ -567,16 +667,16 @@ class DriveProviderImpl {
     if (inflight) return inflight;
 
     const promise = (async (): Promise<string> => {
-      const found = await this.findChild(segment, parentId);
+      const found = await this.findFolder(prefix, segment, parentId);
       if (found !== null) {
-        this.idCache.set(prefix, found);
+        this.noteId(prefix, found);
         return found;
       }
       const created = await this.createFolder(segment, parentId);
       // Re-query so concurrent creators of the same name converge on one id
       // (findChild picks the lexicographically smallest), not their own create.
       const winner = (await this.findChild(segment, parentId)) ?? created;
-      this.idCache.set(prefix, winner);
+      this.noteId(prefix, winner);
       return winner;
     })();
 
@@ -594,7 +694,10 @@ class DriveProviderImpl {
    * children exist, so racing resolvers converge on one; null when none exist.
    */
   private async findChild(name: string, parentId: string): Promise<string | null> {
-    const res = await this.authedFetch(listUrl(listQuery(name, parentId)), HTTP_GET);
+    const query = this.isBooksDir(parentId)
+      ? bookDirQuery(name, parentId)
+      : listQuery(name, parentId);
+    const res = await this.authedFetch(listUrl(query), HTTP_GET);
     await this.ensureOk(res, 'list', name);
     const data = (await res.json()) as DriveFileListPage;
     const ids = (data.files ?? []).map((f) => f.id);
@@ -605,9 +708,20 @@ class DriveProviderImpl {
 
   /** Create an empty folder named `name` under `parentId`; return its new id. */
   private async createFolder(name: string, parentId: string): Promise<string> {
+    // A book folder (named by hash in the sync layer) gets a readable name and
+    // keeps its hash in a private property.
+    const isBook = this.isBooksDir(parentId);
+    const metadata = isBook
+      ? {
+          name: this.readableBookName(name) ?? name,
+          mimeType: FOLDER_MIME,
+          parents: [parentId],
+          appProperties: { [BOOK_HASH_PROPERTY]: name },
+        }
+      : { name, mimeType: FOLDER_MIME, parents: [parentId] };
     const res = await this.authedFetch(FILES_ENDPOINT, HTTP_POST, {
       headers: { [CONTENT_TYPE_HEADER]: JSON_CONTENT_TYPE },
-      body: JSON.stringify({ name, mimeType: FOLDER_MIME, parents: [parentId] }),
+      body: JSON.stringify(metadata),
     });
     await this.ensureOk(res, 'create folder', name);
     const file = (await res.json()) as DriveFile;
@@ -922,7 +1036,13 @@ export const createGoogleDriveProvider = (
   fetchFn: FetchFn,
   options: GoogleDriveProviderOptions = {},
 ): FileSyncProvider => {
-  const impl = new DriveProviderImpl(auth, fetchFn, options.sleep);
+  const impl = new DriveProviderImpl(
+    auth,
+    fetchFn,
+    options.sleep,
+    options.bookFolderName,
+    options.booksDirPath,
+  );
   const provider: FileSyncProvider = {
     rootPath: impl.rootPath,
     readText: (path) => wrap(() => impl.readText(path)),

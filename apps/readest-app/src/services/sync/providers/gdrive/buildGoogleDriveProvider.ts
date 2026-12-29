@@ -16,6 +16,22 @@ import { createGoogleDriveProvider, type FetchFn } from './GoogleDriveProvider';
 import { createGoogleDriveAuth } from './googleDriveAuth';
 import { WebDriveAuth } from './WebDriveAuth';
 import { createDriveTokenPersistence } from './driveTokenStore';
+import { useLibraryStore } from '@/store/libraryStore';
+import { SYNC_BASE_DIR, SYNC_BOOKS_DIR } from '@/services/sync/file/layout';
+
+/**
+ * QBL-OS: book folders in Drive carry the book's title and author instead of
+ * its hash ("La metamorfosis — Franz Kafka"). Names come from this device's
+ * library; an unknown book keeps its hash until a device that has it syncs.
+ */
+const bookFolderOptions = {
+  booksDirPath: `/${SYNC_BASE_DIR}/${SYNC_BOOKS_DIR}`,
+  bookFolderName: (hash: string): string | null => {
+    const book = useLibraryStore.getState().library.find((b) => b.hash === hash);
+    if (!book?.title) return null;
+    return book.author ? `${book.title} — ${book.author}` : book.title;
+  },
+};
 
 /**
  * The official Readest Google OAuth client id (iOS application type, no secret),
@@ -62,7 +78,7 @@ export const buildGoogleDriveProvider = async (): Promise<FileSyncProvider | nul
     // Bind to the global so `this.fetchFn(...)` inside the provider doesn't call
     // window.fetch with the wrong receiver ("Illegal invocation").
     const fetchFn = globalThis.fetch.bind(globalThis) as unknown as FetchFn;
-    return createGoogleDriveProvider(new WebDriveAuth(fetchFn), fetchFn);
+    return createGoogleDriveProvider(new WebDriveAuth(fetchFn), fetchFn, bookFolderOptions);
   }
 
   const clientId = getGoogleClientId();
@@ -75,5 +91,5 @@ export const buildGoogleDriveProvider = async (): Promise<FileSyncProvider | nul
 
   const fetchFn = resolveFetch();
   const auth = createGoogleDriveAuth({ clientId, fetchFn, persistence });
-  return createGoogleDriveProvider(auth, fetchFn);
+  return createGoogleDriveProvider(auth, fetchFn, bookFolderOptions);
 };
