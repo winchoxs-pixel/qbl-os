@@ -2417,7 +2417,8 @@
     gap: 10px;
   }
 }
-/* The shelf: covers in rows, like a bookshop's table. */
+/* The shelf: covers in rows, like a bookshop's table; four to a row (three
+   on a narrow phone), so the covers stay large. */
 .qbl-shelf {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2433,8 +2434,7 @@
 }
 @media (min-width: 768px) {
   .qbl-shelf {
-    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
-    gap: 26px 18px;
+    gap: 28px 22px;
   }
 }
 .qbl-shelf > li {
