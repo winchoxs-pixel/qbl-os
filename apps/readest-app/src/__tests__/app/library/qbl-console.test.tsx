@@ -12,6 +12,11 @@ vi.mock('@/hooks/useTranslation', () => ({
   },
 }));
 
+// Covers come from Readest's BookCover, which reads the library store.
+vi.mock('@/components/BookCover', () => ({
+  default: ({ book }: { book: Book }) => <span data-testid='cover' data-hash={book.hash} />,
+}));
+
 const exportBook = vi.fn(async () => true);
 const openBookFile = vi.fn(async () => ({
   file: new Blob(['book'], { type: 'application/epub+zip' }),
@@ -95,7 +100,18 @@ describe('QblConsole', () => {
     const first = within(screen.getByRole('list', { name: 'Your books' })).getAllByRole(
       'listitem',
     )[0]!;
-    expect(within(first).getAllByText('50%').length).toBeGreaterThan(0);
+    expect(first.textContent).toContain('50%');
+  });
+
+  it('shows the books as a shelf of covers, or as a list', () => {
+    render(<QblConsole {...props()} />);
+    const shelf = screen.getByRole('list', { name: 'Your books' });
+    expect(shelf.className).toContain('qbl-shelf');
+    expect(within(shelf).getAllByTestId('cover')).toHaveLength(3);
+    fireEvent.click(screen.getByRole('button', { name: 'List' }));
+    expect(screen.getByRole('list', { name: 'Your books' }).className).toContain('qbl-books');
+    expect(localStorage.getItem('qblLibraryView')).toBe('list');
+    expect(titles()).toEqual(['Beta', 'Gamma', 'Alpha']);
   });
 
   it('shows the QBL-OS icon in the header, with no logotype', () => {

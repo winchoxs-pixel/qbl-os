@@ -33,6 +33,7 @@ import {
   sendBookByMail,
 } from '@/services/qblSend';
 import { withBasePath } from '@/utils/basePath';
+import BookCover from '@/components/BookCover';
 
 /**
  * QBL-OS library: a simple page over Readest's own library (the same books,
@@ -76,10 +77,13 @@ const statusOf = (book: Book): Exclude<Filter, 'all'> => {
   return 'unread';
 };
 
-// A book with no cover art gets a tile in one of Clay's warm tones.
-const COVER_TONES = ['#bc7145', '#764c21', '#da8d5d', '#753212', '#8a6a4a', '#a0522d'];
-const coverTone = (hash: string) =>
-  COVER_TONES[[...hash].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % COVER_TONES.length]!;
+// A book's cover, or Readest's title panel where it has none.
+const Cover: React.FC<{ book: Book; small?: boolean }> = ({ book, small }) => (
+  <BookCover book={book} mode='grid' coverFit='crop' isPreview={small} />
+);
+
+type LibraryView = 'shelf' | 'list';
+const LIBRARY_VIEW_KEY = 'qblLibraryView';
 
 // With this few books, a search and filters only take room from the books.
 const TOOLS_FROM = 4;
@@ -379,6 +383,11 @@ const QblConsole: React.FC<QblConsoleProps> = ({
   const [query, setQuery] = useState('');
   const [selectedHash, setSelectedHash] = useState<string | null>(null);
   const [bookSheetOpen, setBookSheetOpen] = useState(false);
+  const [view, setView] = useState<LibraryView>(() =>
+    typeof window !== 'undefined' && localStorage.getItem(LIBRARY_VIEW_KEY) === 'list'
+      ? 'list'
+      : 'shelf',
+  );
   const [accountOpen, setAccountOpen] = useState(false);
   const [statsOff, setStatsOff] = useState(() => qblStatsOff());
   const [warmth, setWarmth] = useState(getQblWarmth);
@@ -594,6 +603,18 @@ const QblConsole: React.FC<QblConsoleProps> = ({
     return `${progressOf(book)}%`;
   };
 
+  const pickView = (next: LibraryView) => {
+    localStorage.setItem(LIBRARY_VIEW_KEY, next);
+    setView(next);
+  };
+
+  const togglePicked = (book: Book) => {
+    const next = new Set(picked);
+    if (next.has(book.hash)) next.delete(book.hash);
+    else next.add(book.hash);
+    setPicked(next);
+  };
+
   const pickBook = (book: Book) => {
     setSelectedHash(book.hash);
     setBookSheetOpen(true);
@@ -746,11 +767,9 @@ const QblConsole: React.FC<QblConsoleProps> = ({
           <>
             {lastRead && (
               <section aria-label={_('Keep reading')} className='qbl-continue flex-wrap'>
-                <div
-                  aria-hidden='true'
-                  className='qbl-mini-cover'
-                  style={{ background: coverTone(lastRead.hash) }}
-                />
+                <div aria-hidden='true' className='qbl-mini-cover'>
+                  <Cover book={lastRead} small />
+                </div>
                 <div className='flex min-w-0 flex-1 flex-col gap-1'>
                   <span className='qbl-kicker'>{_('Keep reading')}</span>
                   <span className='font-semibold leading-snug'>{lastRead.title}</span>
@@ -776,7 +795,55 @@ const QblConsole: React.FC<QblConsoleProps> = ({
               <h1 className='qbl-h1'>
                 {_('Your books')} <span className='qbl-count'>· {library.length}</span>
               </h1>
-              {addButton('qbl-mobile-only min-h-10 px-4 text-sm')}
+              <div className='flex items-center gap-2'>
+                <div role='group' aria-label={_('View')} className='qbl-view-toggle'>
+                  <button
+                    type='button'
+                    aria-label={_('Shelf')}
+                    title={_('Shelf')}
+                    aria-pressed={view === 'shelf'}
+                    className={clsx(view === 'shelf' && 'qbl-on')}
+                    onClick={() => pickView('shelf')}
+                  >
+                    <svg
+                      aria-hidden='true'
+                      width='18'
+                      height='18'
+                      viewBox='0 0 24 24'
+                      fill='none'
+                      stroke='currentColor'
+                      strokeWidth='2'
+                      strokeLinejoin='round'
+                    >
+                      <rect x='4' y='4' width='6.5' height='9' rx='1' />
+                      <rect x='13.5' y='4' width='6.5' height='9' rx='1' />
+                      <path d='M3 18h18M3 21h18' />
+                    </svg>
+                  </button>
+                  <button
+                    type='button'
+                    aria-label={_('List')}
+                    title={_('List')}
+                    aria-pressed={view === 'list'}
+                    className={clsx(view === 'list' && 'qbl-on')}
+                    onClick={() => pickView('list')}
+                  >
+                    <svg
+                      aria-hidden='true'
+                      width='18'
+                      height='18'
+                      viewBox='0 0 24 24'
+                      fill='none'
+                      stroke='currentColor'
+                      strokeWidth='2'
+                      strokeLinecap='round'
+                    >
+                      <path d='M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01' />
+                    </svg>
+                  </button>
+                </div>
+                {addButton('qbl-mobile-only min-h-10 px-4 text-sm')}
+              </div>
             </div>
 
             {showTools && (
@@ -884,61 +951,98 @@ const QblConsole: React.FC<QblConsoleProps> = ({
 
             <div className='qbl-layout'>
               <div className='qbl-list-area'>
-                <ul aria-label={_('Your books')} className='qbl-books'>
-                  {rows.map((book) => (
-                    <li key={book.hash} className={clsx(selected?.hash === book.hash && 'qbl-on')}>
-                      {picking && (
-                        <input
-                          type='checkbox'
-                          className='qbl-check'
-                          aria-label={_('Choose {{title}}', { title: book.title })}
-                          checked={picked.has(book.hash)}
-                          onChange={() => {
-                            const next = new Set(picked);
-                            if (next.has(book.hash)) next.delete(book.hash);
-                            else next.add(book.hash);
-                            setPicked(next);
-                          }}
-                        />
-                      )}
-                      <button
-                        type='button'
-                        className='qbl-row'
-                        aria-pressed={selected?.hash === book.hash}
-                        onClick={() => pickBook(book)}
-                        onDoubleClick={() => onOpenBook(book)}
+                {view === 'shelf' ? (
+                  <ul aria-label={_('Your books')} className='qbl-shelf'>
+                    {rows.map((book) => (
+                      <li
+                        key={book.hash}
+                        className={clsx(selected?.hash === book.hash && 'qbl-on')}
                       >
-                        <span
-                          aria-hidden='true'
-                          className='qbl-row-cover'
-                          style={{ background: coverTone(book.hash) }}
-                        />
-                        <span className='min-w-0'>
-                          <span className='qbl-row-title'>{book.title}</span>
-                          <span className='qbl-row-meta qbl-muted'>
-                            {[book.author, book.format, statusText(book)]
-                              .filter(Boolean)
-                              .join(' · ')}
+                        {picking && (
+                          <input
+                            type='checkbox'
+                            className='qbl-check'
+                            aria-label={_('Choose {{title}}', { title: book.title })}
+                            checked={picked.has(book.hash)}
+                            onChange={() => togglePicked(book)}
+                          />
+                        )}
+                        <button
+                          type='button'
+                          className='qbl-shelf-item'
+                          aria-pressed={selected?.hash === book.hash}
+                          onClick={() => pickBook(book)}
+                          onDoubleClick={() => onOpenBook(book)}
+                        >
+                          <span aria-hidden='true' className='qbl-shelf-cover'>
+                            <Cover book={book} />
+                            {statusOf(book) === 'reading' && (
+                              <span className='qbl-shelf-progress'>
+                                <span style={{ width: `${progressOf(book)}%` }} />
+                              </span>
+                            )}
                           </span>
-                        </span>
-                        <span className='qbl-col qbl-muted truncate'>{book.author}</span>
-                        <span className='qbl-col qbl-muted'>{book.format}</span>
-                        <span className='qbl-col qbl-col-progress'>
-                          <span className='qbl-progress'>
-                            <span
-                              className='block h-full'
-                              style={{ width: `${progressOf(book)}%` }}
-                            />
+                          <span className='qbl-row-title qbl-shelf-title'>{book.title}</span>
+                          <span className='qbl-shelf-meta qbl-muted'>
+                            {[book.author, statusText(book)].filter(Boolean).join(' · ')}
                           </span>
-                          <span className='qbl-pct min-w-9 text-end'>{progressOf(book)}%</span>
-                        </span>
-                        <span aria-hidden='true' className='qbl-chevron'>
-                          ›
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <ul aria-label={_('Your books')} className='qbl-books'>
+                    {rows.map((book) => (
+                      <li
+                        key={book.hash}
+                        className={clsx(selected?.hash === book.hash && 'qbl-on')}
+                      >
+                        {picking && (
+                          <input
+                            type='checkbox'
+                            className='qbl-check'
+                            aria-label={_('Choose {{title}}', { title: book.title })}
+                            checked={picked.has(book.hash)}
+                            onChange={() => togglePicked(book)}
+                          />
+                        )}
+                        <button
+                          type='button'
+                          className='qbl-row'
+                          aria-pressed={selected?.hash === book.hash}
+                          onClick={() => pickBook(book)}
+                          onDoubleClick={() => onOpenBook(book)}
+                        >
+                          <span aria-hidden='true' className='qbl-row-cover'>
+                            <Cover book={book} small />
+                          </span>
+                          <span className='min-w-0'>
+                            <span className='qbl-row-title'>{book.title}</span>
+                            <span className='qbl-row-meta qbl-muted'>
+                              {[book.author, book.format, statusText(book)]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </span>
+                          </span>
+                          <span className='qbl-col qbl-muted truncate'>{book.author}</span>
+                          <span className='qbl-col qbl-muted'>{book.format}</span>
+                          <span className='qbl-col qbl-col-progress'>
+                            <span className='qbl-progress'>
+                              <span
+                                className='block h-full'
+                                style={{ width: `${progressOf(book)}%` }}
+                              />
+                            </span>
+                            <span className='qbl-pct min-w-9 text-end'>{progressOf(book)}%</span>
+                          </span>
+                          <span aria-hidden='true' className='qbl-chevron'>
+                            ›
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {rows.length === 0 && (
                   <p className='qbl-muted p-6'>{_('Nothing matches «{{query}}».', { query })}</p>
                 )}
@@ -960,12 +1064,8 @@ const QblConsole: React.FC<QblConsoleProps> = ({
                   >
                     <div className='qbl-sheet-handle qbl-mobile-only' aria-hidden='true' />
                     <div className='flex gap-3.5'>
-                      <div
-                        aria-hidden='true'
-                        className='qbl-cover'
-                        style={{ background: coverTone(selected.hash) }}
-                      >
-                        {selected.title}
+                      <div aria-hidden='true' className='qbl-cover'>
+                        <Cover book={selected} />
                       </div>
                       <div className='flex min-w-0 flex-1 flex-col gap-1'>
                         <h2 className='m-0 text-lg font-bold leading-snug'>{selected.title}</h2>
