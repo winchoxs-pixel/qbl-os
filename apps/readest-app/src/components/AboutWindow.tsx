@@ -11,7 +11,14 @@ import { parseWebViewInfo } from '@/utils/ua';
 import { getAppVersion } from '@/utils/version';
 import { writeTextToClipboard } from '@/utils/clipboard';
 import { eventDispatcher } from '@/utils/event';
-import { QBL_APP_NAME, QBL_SOURCE_URL, QBL_UPSTREAM_NAME, QBL_UPSTREAM_URL } from '@/services/qbl';
+import {
+  QBL_APP_NAME,
+  QBL_PRIVACY_URL,
+  QBL_SOURCE_URL,
+  QBL_TERMS_URL,
+  QBL_UPSTREAM_NAME,
+  QBL_UPSTREAM_URL,
+} from '@/services/qbl';
 import Dialog from './Dialog';
 import Link from './Link';
 import { withBasePath } from '@/utils/basePath';
@@ -230,6 +237,15 @@ export const AboutWindow = () => {
               {_('Source code')}:{' '}
               <Link href={QBL_SOURCE_URL} className='text-blue-500 underline'>
                 {QBL_SOURCE_URL.replace('https://', '')}
+              </Link>
+            </p>
+            <p className='text-neutral-content text-xs'>
+              <Link href={QBL_PRIVACY_URL} className='text-blue-500 underline'>
+                {_('Privacy')}
+              </Link>
+              {' · '}
+              <Link href={QBL_TERMS_URL} className='text-blue-500 underline'>
+                {_('Terms')}
               </Link>
             </p>
           </div>

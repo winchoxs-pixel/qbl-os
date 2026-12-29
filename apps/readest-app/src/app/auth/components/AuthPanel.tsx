@@ -4,6 +4,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { type OAuthProvider } from './ProviderLogin';
 import EmailPasswordAuth from './EmailPasswordAuth';
 import { withBasePath } from '@/utils/basePath';
+import { QBL_PRIVACY_URL, QBL_TERMS_URL } from '@/services/qbl';
 
 interface AuthPanelProps {
   supabaseClient: SupabaseClient;
@@ -46,8 +47,12 @@ export default function AuthPanel({ supabaseClient, redirectTo }: AuthPanelProps
         <span className='block'>
           {_('Your session stays open on this device until you sign out.')}
         </span>
-        {_('By creating your account you accept the')}{' '}
-        <a href={withBasePath('/privacidad')} className='underline'>
+        {_('By creating your account you accept our')}{' '}
+        <a href={QBL_TERMS_URL} className='underline'>
+          {_('terms of use')}
+        </a>{' '}
+        {_('and the')}{' '}
+        <a href={QBL_PRIVACY_URL} className='underline'>
           {_('privacy policy')}
         </a>
         .

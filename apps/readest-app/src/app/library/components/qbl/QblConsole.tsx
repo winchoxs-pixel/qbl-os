@@ -17,6 +17,8 @@ import {
   QBL_UPSTREAM_NAME,
   QBL_UPSTREAM_URL,
   qblAppUrl,
+  QBL_PRIVACY_URL,
+  QBL_TERMS_URL,
 } from '@/services/qbl';
 import { getQblWarmth, setQblWarmth } from '@/utils/qblWarmth';
 import { eventDispatcher } from '@/utils/event';
@@ -1417,7 +1419,9 @@ const QblConsole: React.FC<QblConsoleProps> = ({
             {_('About')}
           </button>
           {' · '}
-          <a href={withBasePath('/privacidad')}>{_('Privacy')}</a>
+          <a href={QBL_PRIVACY_URL}>{_('Privacy')}</a>
+          {' · '}
+          <a href={QBL_TERMS_URL}>{_('Terms')}</a>
           {' · '}
           <button
             type='button'
