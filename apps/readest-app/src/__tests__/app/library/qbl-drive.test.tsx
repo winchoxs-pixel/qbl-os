@@ -170,3 +170,28 @@ describe('QblDriveBar', () => {
     expect(runFileLibrarySyncPass).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('Drive testing note', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it('shows the note by the button while the Google app is in testing', async () => {
+    vi.stubEnv('NEXT_PUBLIC_QBL_DRIVE_TESTING', 'true');
+    vi.resetModules();
+    const { default: Drive } = await import('@/app/library/components/qbl/QblDrive');
+    driveSettings = undefined;
+    render(<Drive />);
+    expect(screen.getByTestId('qbl-drive-testing')).toBeTruthy();
+  });
+
+  it('shows no note without the flag', async () => {
+    vi.resetModules();
+    const { default: Drive } = await import('@/app/library/components/qbl/QblDrive');
+    driveSettings = undefined;
+    render(<Drive />);
+    expect(screen.queryByTestId('qbl-drive-testing')).toBeNull();
+  });
+});

@@ -3596,5 +3596,6 @@
   "Reconnect Google Drive to bring your books to this device.": "Vuelve a conectar Google Drive para traer tus libros a este equipo.",
   "Google asks you to sign in again. Reconnect to keep your books in sync.": "Google pide volver a entrar. Vuelve a conectar para mantener tus libros al día.",
   "Syncing your books with Google Drive: {{n}} of {{total}}": "Sincronizando tus libros con Google Drive: {{n}} de {{total}}",
-  "Looking for your books in Google Drive…": "Buscando tus libros en Google Drive…"
+  "Looking for your books in Google Drive…": "Buscando tus libros en Google Drive…",
+  "Google Drive is in testing: for now only invited accounts can connect.": "Google Drive está en pruebas: por ahora solo pueden conectarse cuentas invitadas."
 }
