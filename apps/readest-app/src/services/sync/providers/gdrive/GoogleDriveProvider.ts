@@ -44,6 +44,7 @@ import {
   FileSyncProvider,
 } from '@/services/sync/file/provider';
 import {
+  BOOK_HASH_PROPERTY,
   childrenQuery,
   deleteUrl,
   FILES_ENDPOINT,
@@ -54,6 +55,8 @@ import {
   mediaUpdateUrl,
   metadataUrl,
   multipartUploadUrl,
+  patchMetadataUrl,
+  propertyChildQuery,
   resumableCreateUrl,
   resumableUpdateUrl,
 } from './driveRest';
@@ -76,6 +79,62 @@ export type SleepFn = (ms: number) => Promise<void>;
 export interface GoogleDriveProviderOptions {
   sleep?: SleepFn;
 }
+
+/** One Drive item with what the QBL-OS layout needs to know about it. */
+export interface DriveItem {
+  id: string;
+  name: string;
+  isDirectory: boolean;
+  size?: number;
+  lastModified?: string;
+  md5?: string;
+  appProperties?: Record<string, string>;
+}
+
+/**
+ * Drive-only operations behind the QBL-OS layout (see `qblDriveLayout.ts`),
+ * which keeps every book file in one readable folder and tags each with its
+ * hash instead of nesting it in a folder named by hash.
+ */
+export interface DriveExtras {
+  /** Id of the folder at `path`; with `create`, missing folders are made. */
+  folderId(path: string, create: boolean): Promise<string | null>;
+  /** Live children of a folder. */
+  listChildren(folderId: string): Promise<DriveItem[]>;
+  /** The live child of a folder tagged with the book hash, or null. */
+  findByHash(folderId: string, hash: string): Promise<DriveItem | null>;
+  /** Rename, tag and/or move an item. */
+  updateItem(
+    id: string,
+    patch: {
+      name?: string;
+      appProperties?: Record<string, string>;
+      move?: { from: string; to: string };
+    },
+  ): Promise<void>;
+  /** Delete an item by id (404 counts as done). */
+  deleteItem(id: string): Promise<void>;
+  /** App properties to add when the next write at `path` creates a file. */
+  tagOnCreate(path: string, appProperties: Record<string, string>): void;
+  /** Tell the provider which item a path names, skipping the name lookup. */
+  primeId(path: string, id: string): void;
+  /** Forget every remembered path (after items moved). */
+  forgetPaths(): void;
+}
+
+/** Map Drive's JSON to a {@link DriveItem}. */
+const toDriveItem = (file: DriveFile): DriveItem => {
+  const isDirectory = file.mimeType === FOLDER_MIME;
+  return {
+    id: file.id,
+    name: file.name ?? file.id,
+    isDirectory,
+    size: !isDirectory && file.size !== undefined ? Number(file.size) : undefined,
+    lastModified: file.modifiedTime,
+    md5: file.md5Checksum,
+    appProperties: file.appProperties,
+  };
+};
 
 /** Drive's real root, which `drive.file` scope makes our private namespace root. */
 const DRIVE_ROOT_ID = 'root';
@@ -148,6 +207,7 @@ interface DriveFile {
   size?: string;
   modifiedTime?: string;
   md5Checksum?: string;
+  appProperties?: Record<string, string>;
 }
 
 /** Shape of a `files.list` response page. */
@@ -504,6 +564,85 @@ class DriveProviderImpl {
     return (await res.json()) as DriveFile;
   }
 
+  // --- QBL-OS layout extras ----------------------------------------------
+
+  /** App properties to stamp on a file the next write at its path creates. */
+  private readonly createTags = new Map<string, Record<string, string>>();
+
+  async folderId(path: string, create: boolean): Promise<string | null> {
+    return this.resolveFolderSegments(splitSegments(path), create);
+  }
+
+  async listChildren(folderId: string): Promise<DriveItem[]> {
+    const items: DriveItem[] = [];
+    let pageToken: string | undefined;
+    do {
+      const res = await this.authedFetch(listUrl(childrenQuery(folderId), pageToken), HTTP_GET);
+      await this.ensureOk(res, 'list', folderId);
+      const data = (await res.json()) as DriveFileListPage;
+      for (const file of data.files ?? []) items.push(toDriveItem(file));
+      pageToken = data.nextPageToken;
+    } while (pageToken);
+    return items;
+  }
+
+  async findByHash(folderId: string, hash: string): Promise<DriveItem | null> {
+    const query = propertyChildQuery(BOOK_HASH_PROPERTY, hash, folderId);
+    const res = await this.authedFetch(listUrl(query), HTTP_GET);
+    await this.ensureOk(res, 'list', hash);
+    const data = (await res.json()) as DriveFileListPage;
+    const files = (data.files ?? []).slice().sort((a, b) => (a.id < b.id ? -1 : 1));
+    return files[0] ? toDriveItem(files[0]) : null;
+  }
+
+  async updateItem(
+    id: string,
+    patch: {
+      name?: string;
+      appProperties?: Record<string, string>;
+      move?: { from: string; to: string };
+    },
+  ): Promise<void> {
+    const body: Record<string, unknown> = {};
+    if (patch.name !== undefined) body['name'] = patch.name;
+    if (patch.appProperties !== undefined) body['appProperties'] = patch.appProperties;
+    const url = patch.move
+      ? patchMetadataUrl(id, { addParents: patch.move.to, removeParents: patch.move.from })
+      : patchMetadataUrl(id);
+    const res = await this.authedFetch(url, HTTP_PATCH, {
+      headers: { [CONTENT_TYPE_HEADER]: JSON_CONTENT_TYPE },
+      body: JSON.stringify(body),
+    });
+    await this.ensureOk(res, 'set metadata', id);
+  }
+
+  async deleteItem(id: string): Promise<void> {
+    const res = await this.authedFetch(deleteUrl(id), HTTP_DELETE);
+    if (res.status === HTTP_NOT_FOUND) return;
+    await this.ensureOk(res, 'delete', id);
+  }
+
+  tagOnCreate(path: string, appProperties: Record<string, string>): void {
+    this.createTags.set(path, appProperties);
+  }
+
+  primeId(path: string, id: string): void {
+    this.idCache.set(path, id);
+  }
+
+  forgetPaths(): void {
+    this.idCache.clear();
+  }
+
+  /** Metadata for a new file at `path`: its name, folder and any tags. */
+  private createMetadata(path: string, name: string, folderId: string): Record<string, unknown> {
+    const tags = this.createTags.get(path);
+    this.createTags.delete(path);
+    return tags
+      ? { name, parents: [folderId], appProperties: tags }
+      : { name, parents: [folderId] };
+  }
+
   // --- path resolution -----------------------------------------------------
 
   /** Resolve an absolute file path to its Drive id, or null when any part is absent. */
@@ -629,7 +768,7 @@ class DriveProviderImpl {
     contentType: string,
     path: string,
   ): Promise<DriveFile> {
-    const metadata = JSON.stringify({ name, parents: [folderId] });
+    const metadata = JSON.stringify(this.createMetadata(path, name, folderId));
     const encoder = new TextEncoder();
     const head = encoder.encode(
       `--${MULTIPART_BOUNDARY}\r\n` +
@@ -767,7 +906,7 @@ class DriveProviderImpl {
           [CONTENT_TYPE_HEADER]: JSON_CONTENT_TYPE,
           [UPLOAD_CONTENT_TYPE_HEADER]: contentType,
         },
-        body: JSON.stringify(isNew ? { name, parents: [folderId] } : { name }),
+        body: JSON.stringify(isNew ? this.createMetadata(path, name, folderId) : { name }),
       },
     );
     await this.ensureOk(res, 'upload', path);
@@ -921,7 +1060,14 @@ export const createGoogleDriveProvider = (
   auth: DriveAuth,
   fetchFn: FetchFn,
   options: GoogleDriveProviderOptions = {},
-): FileSyncProvider => {
+): FileSyncProvider => createGoogleDriveProviderWithExtras(auth, fetchFn, options).provider;
+
+/** {@link createGoogleDriveProvider} plus the Drive extras for the QBL-OS layout. */
+export const createGoogleDriveProviderWithExtras = (
+  auth: DriveAuth,
+  fetchFn: FetchFn,
+  options: GoogleDriveProviderOptions = {},
+): { provider: FileSyncProvider; extras: DriveExtras } => {
   const impl = new DriveProviderImpl(auth, fetchFn, options.sleep);
   const provider: FileSyncProvider = {
     rootPath: impl.rootPath,
@@ -941,5 +1087,16 @@ export const createGoogleDriveProvider = (
       impl.downloadStream(remotePath, localPath, onProgress);
   }
 
-  return provider;
+  const extras: DriveExtras = {
+    folderId: (path, create) => wrap(() => impl.folderId(path, create)),
+    listChildren: (id) => wrap(() => impl.listChildren(id)),
+    findByHash: (folderId, hash) => wrap(() => impl.findByHash(folderId, hash)),
+    updateItem: (id, patch) => wrap(() => impl.updateItem(id, patch)),
+    deleteItem: (id) => wrap(() => impl.deleteItem(id)),
+    tagOnCreate: (path, props) => impl.tagOnCreate(path, props),
+    primeId: (path, id) => impl.primeId(path, id),
+    forgetPaths: () => impl.forgetPaths(),
+  };
+
+  return { provider, extras };
 };

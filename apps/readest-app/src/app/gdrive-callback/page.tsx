@@ -46,6 +46,8 @@ export default function GDriveCallback() {
         if (!tokens) throw new Error('no access token returned');
 
         saveWebDriveToken(tokens);
+        // QBL-OS: the library shows "looking for your books" and syncs at once.
+        window.sessionStorage.setItem('qbl_drive_just_connected', String(Date.now()));
 
         const accountLabel = await new WebDriveAuth(
           globalThis.fetch.bind(globalThis) as unknown as FetchFn,
@@ -62,6 +64,9 @@ export default function GDriveCallback() {
           googleDrive: {
             ...s.googleDrive,
             accountLabel: accountLabel ?? s.googleDrive?.accountLabel,
+            // QBL-OS: the reader connects Drive to keep their books there, so
+            // the book files travel too, not just progress and notes.
+            syncBooks: true,
           },
         }));
         eventDispatcher.dispatch('toast', { type: 'info', message: _('Connected') });

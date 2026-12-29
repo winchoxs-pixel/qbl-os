@@ -133,7 +133,36 @@ export const aboutUrl = (): string => `${ABOUT_ENDPOINT}?fields=user(displayName
  * Drive omits unrequested fields entirely, so this is the contract for what the
  * provider can read back: enough to build a {@link FileEntry}.
  */
-const FILE_FIELDS = 'id,name,mimeType,size,modifiedTime,md5Checksum';
+const FILE_FIELDS = 'id,name,mimeType,size,modifiedTime,md5Checksum,appProperties';
+
+/**
+ * Private (per-app) property that ties a QBL-OS book file in Drive to its book
+ * hash: the file carries a readable name ("Title — Author.pdf"), and the sync
+ * layer finds it by hash through this property.
+ */
+export const BOOK_HASH_PROPERTY = 'qblHash';
+
+/**
+ * `files.list` `q` for the live children of a folder that carry an app
+ * property (`key` = `value`), e.g. the book file tagged with a book hash.
+ */
+export const propertyChildQuery = (key: string, value: string, parentId: string): string =>
+  `'${parentId}' in parents and trashed = false and ` +
+  `appProperties has { key='${escapeDriveLiteral(key)}' and value='${escapeDriveLiteral(value)}' }`;
+
+/** URL to rename a file and/or set its appProperties (metadata PATCH). */
+export const patchMetadataUrl = (
+  fileId: string,
+  move?: { addParents: string; removeParents: string },
+): string => {
+  const url = new URL(`${FILES_ENDPOINT}/${fileId}`);
+  url.searchParams.set('fields', 'id');
+  if (move) {
+    url.searchParams.set('addParents', move.addParents);
+    url.searchParams.set('removeParents', move.removeParents);
+  }
+  return url.toString();
+};
 
 /**
  * Build a `files.list` request URL for the given query, asking for the

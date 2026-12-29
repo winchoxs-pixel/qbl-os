@@ -18,6 +18,7 @@ import {
   TOKEN_EXPIRY_SAFETY_MARGIN_SEC,
   type TokenSet,
 } from '@/services/sync/providers/oauth/tokenEndpoint';
+import { withBasePath } from '@/utils/basePath';
 
 /** Google's OAuth 2.0 authorization endpoint. */
 const GOOGLE_AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -34,7 +35,7 @@ export const WEB_OAUTH_CALLBACK_PATH = '/gdrive-callback';
 
 /** The redirect URI for the current origin (register this on the Web client). */
 export const webDriveRedirectUri = (): string =>
-  `${window.location.origin}${WEB_OAUTH_CALLBACK_PATH}`;
+  `${window.location.origin}${withBasePath(WEB_OAUTH_CALLBACK_PATH)}`;
 
 /**
  * Build the Google authorization URL for the implicit (token) flow. `state` is a

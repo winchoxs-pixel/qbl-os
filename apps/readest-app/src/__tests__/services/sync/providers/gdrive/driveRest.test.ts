@@ -64,7 +64,7 @@ describe('driveRest', () => {
 
   test('metadataUrl + deleteUrl target the file id', () => {
     expect(metadataUrl('FID')).toBe(
-      `${FILES_ENDPOINT}/FID?fields=id,name,mimeType,size,modifiedTime,md5Checksum`,
+      `${FILES_ENDPOINT}/FID?fields=id,name,mimeType,size,modifiedTime,md5Checksum,appProperties`,
     );
     expect(deleteUrl('FID')).toBe(`${FILES_ENDPOINT}/FID`);
   });
@@ -79,7 +79,7 @@ describe('driveRest', () => {
     const first = new URL(listUrl(childrenQuery('PARENT')));
     expect(first.searchParams.get('q')).toBe("'PARENT' in parents and trashed = false");
     expect(first.searchParams.get('fields')).toBe(
-      'nextPageToken,files(id,name,mimeType,size,modifiedTime,md5Checksum)',
+      'nextPageToken,files(id,name,mimeType,size,modifiedTime,md5Checksum,appProperties)',
     );
     expect(first.searchParams.get('pageSize')).toBe('1000');
     expect(first.searchParams.get('pageToken')).toBeNull();

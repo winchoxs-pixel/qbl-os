@@ -30,8 +30,11 @@ import { makeSafeFilename } from '@/utils/misc';
  * would orphan every existing remote tree, so they must stay byte-stable.
  */
 
-export const SYNC_BASE_DIR = 'Readest';
-export const SYNC_BOOKS_DIR = 'books';
+// QBL-OS names the folder after itself ('Qué buen libro') through
+// NEXT_PUBLIC_SYNC_BASE_DIR; without it the upstream name stays.
+export const SYNC_BASE_DIR = process.env['NEXT_PUBLIC_SYNC_BASE_DIR'] || 'Readest';
+// QBL-OS calls it 'Libros' through NEXT_PUBLIC_SYNC_BOOKS_DIR.
+export const SYNC_BOOKS_DIR = process.env['NEXT_PUBLIC_SYNC_BOOKS_DIR'] || 'books';
 export const SYNC_LIBRARY_FILE = 'library.json';
 export const SYNC_BOOK_CONFIG_FILE = 'config.json';
 export const SYNC_BOOK_COVER_FILE = 'cover.png';

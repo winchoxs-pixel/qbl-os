@@ -3581,5 +3581,20 @@
   "finished": "terminado",
   "not started": "sin empezar",
   "Shelf": "Estante",
-  "View": "Vista"
+  "View": "Vista",
+  "Keep your books in your own Google Drive and open them on any device. Only you can see them.": "Guarda tus libros en tu propio Google Drive y ábrelos en todos tus equipos. Solo tú puedes verlos.",
+  "Connect Google Drive": "Conectar Google Drive",
+  "Opening Google…": "Abriendo Google…",
+  "Connected as {{account}}": "Conectado como {{account}}",
+  "Your books are saved in the \"{{folder}}\" folder of your Drive.": "Tus libros se guardan en la carpeta «{{folder}}» de tu Drive.",
+  "The last sync failed. Try again.": "La última sincronización falló. Prueba de nuevo.",
+  "Last synced: {{when}}": "Última sincronización: {{when}}",
+  "Not synced yet.": "Aún no se sincroniza.",
+  "Google asks you to sign in again from time to time. Reconnect to save and bring your books.": "Google pide volver a entrar cada cierto tiempo. Vuelve a conectar para guardar y traer tus libros.",
+  "Google Drive disconnected. Your books stay in your Drive.": "Google Drive desconectado. Tus libros siguen en tu Drive.",
+  "Are your books in Google Drive?": "¿Tus libros están en Google Drive?",
+  "Reconnect Google Drive to bring your books to this device.": "Vuelve a conectar Google Drive para traer tus libros a este equipo.",
+  "Google asks you to sign in again. Reconnect to keep your books in sync.": "Google pide volver a entrar. Vuelve a conectar para mantener tus libros al día.",
+  "Syncing your books with Google Drive: {{n}} of {{total}}": "Sincronizando tus libros con Google Drive: {{n}} de {{total}}",
+  "Looking for your books in Google Drive…": "Buscando tus libros en Google Drive…"
 }
