@@ -34,7 +34,7 @@ import {
 } from '@/services/qblSend';
 import { withBasePath } from '@/utils/basePath';
 import BookCover from '@/components/BookCover';
-import QblDrive from './QblDrive';
+import QblDrive, { QblDriveNotice } from './QblDrive';
 
 /**
  * QBL-OS library: a simple page over Readest's own library (the same books,
@@ -719,6 +719,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
       </header>
 
       <main className='qbl-wrap'>
+        {tab === 'books' && <QblDriveNotice empty={library.length === 0} />}
         {tab === 'books' && library.length === 0 && (
           <>
             <section aria-label={_('Add your first book')} className='qbl-empty'>

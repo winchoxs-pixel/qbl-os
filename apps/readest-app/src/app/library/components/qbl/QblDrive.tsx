@@ -172,4 +172,61 @@ const QblDrive: React.FC = () => {
   );
 };
 
+/**
+ * A line in the library itself, so a reader on a new device finds their books:
+ * an empty library offers to bring them from Drive, and a library whose Drive
+ * session ended offers to reconnect. Says nothing when all is well.
+ */
+export const QblDriveNotice: React.FC<{ empty: boolean }> = ({ empty }) => {
+  const _ = useTranslation();
+  const drive = useSettingsStore((s) => s.settings?.googleDrive);
+  const syncing = useFileSyncStore((s) => s.byKind.gdrive?.isSyncing ?? false);
+  const [busy, setBusy] = useState(false);
+  const enabled = !!drive?.enabled;
+  const tokenOk = enabled && hasValidWebDriveToken();
+
+  const connect = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await runGoogleDriveConnect();
+    } catch (e) {
+      console.warn('[qbl-drive] connect failed', e);
+      eventDispatcher.dispatch('toast', { type: 'error', message: _('Failed to connect') });
+      setBusy(false);
+    }
+  };
+
+  let text: string | null = null;
+  let action: string | null = null;
+  if (!enabled && empty) {
+    text = _('Are your books in Google Drive?');
+    action = _('Connect Google Drive');
+  } else if (enabled && !tokenOk) {
+    text = empty
+      ? _('Reconnect Google Drive to bring your books to this device.')
+      : _('Google asks you to sign in again. Reconnect to keep your books in sync.');
+    action = _('Reconnect');
+  } else if (enabled && empty && syncing) {
+    text = _('Bringing your books from Google Drive…');
+  }
+  if (!text) return null;
+
+  return (
+    <div className='qbl-drive-notice' role='status' data-testid='qbl-drive-notice'>
+      <span>{text}</span>
+      {action && (
+        <button
+          type='button'
+          className='qbl-btn qbl-primary'
+          disabled={busy}
+          onClick={() => void connect()}
+        >
+          {busy ? _('Opening Google…') : action}
+        </button>
+      )}
+    </div>
+  );
+};
+
 export default QblDrive;

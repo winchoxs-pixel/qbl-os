@@ -93,3 +93,37 @@ describe('QblDrive', () => {
     expect(persistCloudProviderEnabled.mock.calls[0]?.slice(1, 3)).toEqual(['gdrive', false]);
   });
 });
+
+describe('QblDriveNotice', () => {
+  beforeEach(() => {
+    driveSettings = undefined;
+    syncState = { byKind: {}, lastErrorByKind: {} };
+    tokenOk = true;
+  });
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it('offers Drive in an empty library on a new device', async () => {
+    const { QblDriveNotice } = await import('@/app/library/components/qbl/QblDrive');
+    render(<QblDriveNotice empty />);
+    expect(screen.getByText('Are your books in Google Drive?')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Connect Google Drive' }));
+    expect(runGoogleDriveConnect).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks to reconnect when the Drive session ended', async () => {
+    const { QblDriveNotice } = await import('@/app/library/components/qbl/QblDrive');
+    driveSettings = { enabled: true };
+    tokenOk = false;
+    render(<QblDriveNotice empty={false} />);
+    expect(screen.getByRole('button', { name: 'Reconnect' })).toBeTruthy();
+  });
+
+  it('says nothing when the library has books and Drive is fine', async () => {
+    const { QblDriveNotice } = await import('@/app/library/components/qbl/QblDrive');
+    render(<QblDriveNotice empty={false} />);
+    expect(screen.queryByTestId('qbl-drive-notice')).toBeNull();
+  });
+});

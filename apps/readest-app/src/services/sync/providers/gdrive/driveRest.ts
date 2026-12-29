@@ -136,23 +136,33 @@ export const aboutUrl = (): string => `${ABOUT_ENDPOINT}?fields=user(displayName
 const FILE_FIELDS = 'id,name,mimeType,size,modifiedTime,md5Checksum,appProperties';
 
 /**
- * Private (per-app) property that ties a QBL-OS book folder to its book hash.
- * The folder itself carries a readable name ("Title — Author"); the sync layer
- * keeps addressing it by hash through this property.
+ * Private (per-app) property that ties a QBL-OS book file in Drive to its book
+ * hash: the file carries a readable name ("Title — Author.pdf"), and the sync
+ * layer finds it by hash through this property.
  */
 export const BOOK_HASH_PROPERTY = 'qblHash';
 
 /**
- * `files.list` `q` to find a book folder under the books folder: by the hash
- * property, or by a bare hash name (folders made before readable names).
+ * `files.list` `q` for the live children of a folder that carry an app
+ * property (`key` = `value`), e.g. the book file tagged with a book hash.
  */
-export const bookDirQuery = (hash: string, parentId: string): string =>
+export const propertyChildQuery = (key: string, value: string, parentId: string): string =>
   `'${parentId}' in parents and trashed = false and ` +
-  `(appProperties has { key='${BOOK_HASH_PROPERTY}' and value='${escapeDriveLiteral(hash)}' } ` +
-  `or name = '${escapeDriveLiteral(hash)}')`;
+  `appProperties has { key='${escapeDriveLiteral(key)}' and value='${escapeDriveLiteral(value)}' }`;
 
 /** URL to rename a file and/or set its appProperties (metadata PATCH). */
-export const patchMetadataUrl = (fileId: string): string => `${FILES_ENDPOINT}/${fileId}?fields=id`;
+export const patchMetadataUrl = (
+  fileId: string,
+  move?: { addParents: string; removeParents: string },
+): string => {
+  const url = new URL(`${FILES_ENDPOINT}/${fileId}`);
+  url.searchParams.set('fields', 'id');
+  if (move) {
+    url.searchParams.set('addParents', move.addParents);
+    url.searchParams.set('removeParents', move.removeParents);
+  }
+  return url.toString();
+};
 
 /**
  * Build a `files.list` request URL for the given query, asking for the

@@ -3591,5 +3591,9 @@
   "Last synced: {{when}}": "Última sincronización: {{when}}",
   "Not synced yet.": "Aún no se sincroniza.",
   "Google asks you to sign in again from time to time. Reconnect to save and bring your books.": "Google pide volver a entrar cada cierto tiempo. Vuelve a conectar para guardar y traer tus libros.",
-  "Google Drive disconnected. Your books stay in your Drive.": "Google Drive desconectado. Tus libros siguen en tu Drive."
+  "Google Drive disconnected. Your books stay in your Drive.": "Google Drive desconectado. Tus libros siguen en tu Drive.",
+  "Are your books in Google Drive?": "¿Tus libros están en Google Drive?",
+  "Reconnect Google Drive to bring your books to this device.": "Vuelve a conectar Google Drive para traer tus libros a este equipo.",
+  "Google asks you to sign in again. Reconnect to keep your books in sync.": "Google pide volver a entrar. Vuelve a conectar para mantener tus libros al día.",
+  "Bringing your books from Google Drive…": "Trayendo tus libros desde Google Drive…"
 }

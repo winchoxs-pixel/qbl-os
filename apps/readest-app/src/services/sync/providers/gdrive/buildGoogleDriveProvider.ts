@@ -12,26 +12,17 @@
 import { bufferedTauriFetch } from '@/services/sync/providers/bufferedFetch';
 import { isTauriAppPlatform, isWebAppPlatform } from '@/services/environment';
 import type { FileSyncProvider } from '@/services/sync/file/provider';
-import { createGoogleDriveProvider, type FetchFn } from './GoogleDriveProvider';
+import {
+  createGoogleDriveProviderWithExtras,
+  type DriveAuth,
+  type FetchFn,
+} from './GoogleDriveProvider';
+import { createQblDriveLayout } from './qblDriveLayout';
+import { useLibraryStore } from '@/store/libraryStore';
+import { SYNC_BASE_DIR, SYNC_BOOKS_DIR } from '@/services/sync/file/layout';
 import { createGoogleDriveAuth } from './googleDriveAuth';
 import { WebDriveAuth } from './WebDriveAuth';
 import { createDriveTokenPersistence } from './driveTokenStore';
-import { useLibraryStore } from '@/store/libraryStore';
-import { SYNC_BASE_DIR, SYNC_BOOKS_DIR } from '@/services/sync/file/layout';
-
-/**
- * QBL-OS: book folders in Drive carry the book's title and author instead of
- * its hash ("La metamorfosis — Franz Kafka"). Names come from this device's
- * library; an unknown book keeps its hash until a device that has it syncs.
- */
-const bookFolderOptions = {
-  booksDirPath: `/${SYNC_BASE_DIR}/${SYNC_BOOKS_DIR}`,
-  bookFolderName: (hash: string): string | null => {
-    const book = useLibraryStore.getState().library.find((b) => b.hash === hash);
-    if (!book?.title) return null;
-    return book.author ? `${book.title} — ${book.author}` : book.title;
-  },
-};
 
 /**
  * The official Readest Google OAuth client id (iOS application type, no secret),
@@ -64,6 +55,31 @@ const OFFICIAL_GOOGLE_WEB_CLIENT_ID =
 export const getGoogleWebClientId = (): string | undefined =>
   process.env['NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID'] || OFFICIAL_GOOGLE_WEB_CLIENT_ID;
 
+/**
+ * QBL-OS keeps a reader's Drive tidy: every book file side by side in one
+ * `Libros` folder, named "Title — Author", and the app's own files in a
+ * separate data folder (see qblDriveLayout). Turned on by
+ * NEXT_PUBLIC_QBL_DRIVE_DATA_DIR, the data folder's name.
+ */
+const QBL_DRIVE_DATA_DIR = process.env['NEXT_PUBLIC_QBL_DRIVE_DATA_DIR'];
+
+const bookNameFromLibrary = (hash: string): string | null => {
+  const book = useLibraryStore.getState().library.find((b) => b.hash === hash);
+  if (!book?.title) return null;
+  return book.author ? `${book.title} — ${book.author}` : book.title;
+};
+
+const buildProvider = (auth: DriveAuth, fetchFn: FetchFn): FileSyncProvider => {
+  const { provider, extras } = createGoogleDriveProviderWithExtras(auth, fetchFn);
+  if (!QBL_DRIVE_DATA_DIR) return provider;
+  return createQblDriveLayout(provider, extras, {
+    baseName: SYNC_BASE_DIR,
+    booksName: SYNC_BOOKS_DIR,
+    dataName: QBL_DRIVE_DATA_DIR,
+    bookName: bookNameFromLibrary,
+  });
+};
+
 /** Native `fetch` bypasses the WebView CSP for the googleapis.com hosts. */
 const resolveFetch = (): FetchFn =>
   (isTauriAppPlatform() ? bufferedTauriFetch : globalThis.fetch) as unknown as FetchFn;
@@ -78,7 +94,7 @@ export const buildGoogleDriveProvider = async (): Promise<FileSyncProvider | nul
     // Bind to the global so `this.fetchFn(...)` inside the provider doesn't call
     // window.fetch with the wrong receiver ("Illegal invocation").
     const fetchFn = globalThis.fetch.bind(globalThis) as unknown as FetchFn;
-    return createGoogleDriveProvider(new WebDriveAuth(fetchFn), fetchFn, bookFolderOptions);
+    return buildProvider(new WebDriveAuth(fetchFn), fetchFn);
   }
 
   const clientId = getGoogleClientId();
@@ -91,5 +107,5 @@ export const buildGoogleDriveProvider = async (): Promise<FileSyncProvider | nul
 
   const fetchFn = resolveFetch();
   const auth = createGoogleDriveAuth({ clientId, fetchFn, persistence });
-  return createGoogleDriveProvider(auth, fetchFn, bookFolderOptions);
+  return buildProvider(auth, fetchFn);
 };
