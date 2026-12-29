@@ -106,6 +106,7 @@ const QblDrive: React.FC = () => {
           >
             {busy ? _('Opening Google…') : _('Connect Google Drive')}
           </button>
+          <TestingNote />
         </>
       )}
       {enabled && (
@@ -169,6 +170,24 @@ const QblDrive: React.FC = () => {
         </>
       )}
     </div>
+  );
+};
+
+/**
+ * While the Google app is in Testing, only listed accounts can connect; others
+ * get Google's "access blocked" page. NEXT_PUBLIC_QBL_DRIVE_TESTING=true shows
+ * a short note by the button. Remove that line from .env.web once the Google
+ * app is published.
+ */
+const DRIVE_IN_TESTING = process.env['NEXT_PUBLIC_QBL_DRIVE_TESTING'] === 'true';
+
+const TestingNote: React.FC = () => {
+  const _ = useTranslation();
+  if (!DRIVE_IN_TESTING) return null;
+  return (
+    <span className='qbl-muted text-xs' data-testid='qbl-drive-testing'>
+      {_('Google Drive is in testing: for now only invited accounts can connect.')}
+    </span>
   );
 };
 
@@ -313,7 +332,10 @@ export const QblDriveNotice: React.FC<{ empty: boolean }> = ({ empty }) => {
 
   return (
     <div className='qbl-drive-notice' role='status' data-testid='qbl-drive-notice'>
-      <span>{text}</span>
+      <span className='flex flex-col gap-0.5'>
+        <span>{text}</span>
+        {!enabled && <TestingNote />}
+      </span>
       {action && (
         <button
           type='button'
