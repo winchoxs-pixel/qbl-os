@@ -55,7 +55,7 @@ Para la vista previa del PR #5 los tres primeros ya están en `apps/readest-app/
 
 Supabase guarda el correo, la clave cifrada y las fechas de registro y de última entrada. La tabla `qbl_profiles` agrega la fecha en que se aceptó la privacidad y si la persona quiere novedades. Los libros, el progreso y las notas siguen solo en el navegador.
 
-La política de privacidad está en `/privacidad`. Es un borrador: completa lo que está entre corchetes y conviene que la revise un abogado antes de abrir las cuentas.
+La política de privacidad y los términos de uso están en el sitio de Qué buen libro (`https://www.quebuenlibro.com/privacidad` y `/terminos`, repositorio `quebuenlibro-web`). La app enlaza ahí, y sus direcciones viejas `/qbl-os/privacidad` y `/qbl-os/terminos` redirigen. Conviene que un abogado los revise.
 
 # Estadísticas con PostHog
 

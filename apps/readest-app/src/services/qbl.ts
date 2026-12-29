@@ -10,6 +10,11 @@ export const QBL_SOURCE_URL = 'https://github.com/winchoxs-pixel/qbl-os';
 export const QBL_UPSTREAM_NAME = 'Readest';
 export const QBL_UPSTREAM_URL = 'https://github.com/readest/readest';
 
+// The privacy policy and terms of use live on the Qué buen libro site, so the
+// app and the site share one copy (and Google's consent screen links there).
+export const QBL_PRIVACY_URL = 'https://www.quebuenlibro.com/privacidad';
+export const QBL_TERMS_URL = 'https://www.quebuenlibro.com/terminos';
+
 /**
  * QBL-OS accounts: free, with Google or an email link, in QBL-OS's own
  * Supabase project. They come on only when a build sets

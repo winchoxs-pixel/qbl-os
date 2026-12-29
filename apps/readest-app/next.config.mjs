@@ -153,8 +153,23 @@ const nextConfig = {
     // (packages/foliate-js/pdf.js); send those under the base too. Next can't
     // rewrite outside the base, so these are redirects. The Qué buen libro
     // site forwards /vendor/pdfjs to this deployment as well.
+    // The privacy policy and terms live on the Qué buen libro site; the app's
+    // old /privacidad address (and /terminos) lead there.
+    const legal = [
+      {
+        source: '/privacidad',
+        destination: 'https://www.quebuenlibro.com/privacidad',
+        permanent: false,
+      },
+      {
+        source: '/terminos',
+        destination: 'https://www.quebuenlibro.com/terminos',
+        permanent: false,
+      },
+    ];
     return basePath
       ? [
+          ...legal,
           { source: '/', destination: basePath, basePath: false, permanent: false },
           {
             source: '/vendor/pdfjs/:path*',
@@ -163,7 +178,7 @@ const nextConfig = {
             permanent: false,
           },
         ]
-      : [];
+      : legal;
   },
   async rewrites() {
     return [
