@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Agregar desde mi Drive · QBL-OS</title>
+    <!--
+      QBL-OS: Google's file picker, on a page of its own. The library is
+      cross-origin isolated (COOP + COEP, see src/middleware.ts), which keeps
+      Google's picker frame out, so this page is served without those headers
+      (the middleware skips it). It reads the Drive token and its settings
+      from this tab's sessionStorage, shows the picker, saves the ids of the
+      chosen files and goes back to the library, which brings them in.
+      See src/services/sync/providers/gdrive/qblDrivePick.ts.
+    -->
+    <style>
+      :root { color-scheme: light dark; }
+      body {
+        margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+        font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+        background: #f3efdf; color: #2c2c2c;
+      }
+      @media (prefers-color-scheme: dark) { body { background: #1f1d18; color: #ece6d6; } }
+      main { max-width: 26rem; padding: 2rem 1.5rem; text-align: center; }
+      p { margin: 0 0 1rem; line-height: 1.5; }
+      a { color: inherit; font-weight: 600; }
+      .muted { opacity: 0.7; font-size: 0.9rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p id="qbl-status" role="status" aria-live="polite">Abriendo tu Google Drive…</p>
+      <p class="muted"><a id="qbl-back" href="./library">Volver a la biblioteca</a></p>
+    </main>
+    <script src="./qbl-drive-picker.js"></script>
+  </body>
+</html>

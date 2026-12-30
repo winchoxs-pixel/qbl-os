@@ -3600,5 +3600,13 @@
   "Google asks you to sign in again. Reconnect to keep your books in sync.": "Google pide volver a entrar. Vuelve a conectar para mantener tus libros al día.",
   "Syncing your books with Google Drive: {{n}} of {{total}}": "Sincronizando tus libros con Google Drive: {{n}} de {{total}}",
   "Looking for your books in Google Drive…": "Buscando tus libros en Google Drive…",
-  "Google Drive is in testing: for now only invited accounts can connect.": "Google Drive está en pruebas: por ahora solo pueden conectarse cuentas invitadas."
+  "Google Drive is in testing: for now only invited accounts can connect.": "Google Drive está en pruebas: por ahora solo pueden conectarse cuentas invitadas.",
+  "Do you already have books in your Google Drive?": "¿Ya tienes libros en tu Google Drive?",
+  "Could not open your Google Drive. Try again.": "No pudimos abrir tu Google Drive. Inténtalo de nuevo.",
+  "Did you put books straight into your Drive? Choose them here to add them to your library.": "¿Subiste libros directo a tu Drive? Elígelos aquí para sumarlos a tu biblioteca.",
+  "Add from my Drive": "Agregar desde mi Drive",
+  "Google Docs files are not books and were not added: {{names}}": "Los documentos de Google no son libros y no se agregaron: {{names}}",
+  "Could not bring from your Drive: {{names}}": "No pudimos traer desde tu Drive: {{names}}",
+  "Your Google Drive session ended. Reconnect and choose the books again.": "Tu sesión de Google Drive terminó. Vuelve a conectar y elige los libros de nuevo.",
+  "Bringing your books from Google Drive: {{n}} of {{total}}": "Trayendo tus libros desde Google Drive: {{n}} de {{total}}"
 }
