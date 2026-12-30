@@ -35,7 +35,9 @@ export const catalogBookUrl = (raw: string | null | undefined, origin: string): 
 
 /** Downloads the book as a File, named after the address. */
 export const fetchCatalogBook = async (url: URL): Promise<File> => {
-  const res = await fetch(url, { credentials: 'omit' });
+  // Same-origin cookies only: they let a protected Vercel preview of the site
+  // hand out its own books; other sites never get them.
+  const res = await fetch(url, { credentials: 'same-origin' });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const blob = await res.blob();
   const name = decodeURIComponent(url.pathname.split('/').pop() || 'libro.epub');
