@@ -2179,6 +2179,7 @@ const LibraryPageContent = ({ searchParams }: { searchParams: ReadonlyURLSearchP
                   (await importBooks([{ file }], getImportTargetGroupId())).importedCount > 0
                 }
                 textFor={searchParams?.get('texto')}
+                addFrom={searchParams?.get('agregar')}
                 onShowAbout={() => setAboutDialogVisible(true)}
                 account={
                   isQblAccountsEnabled()

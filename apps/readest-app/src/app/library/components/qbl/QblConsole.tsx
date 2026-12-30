@@ -37,6 +37,10 @@ import {
 import { withBasePath } from '@/utils/basePath';
 import BookCover from '@/components/BookCover';
 import QblDrive, { QblDriveNotice } from './QblDrive';
+import i18n from 'i18next';
+import { useLibraryStore } from '@/store/libraryStore';
+import { hasValidWebDriveToken } from '@/services/sync/providers/gdrive/auth/webTokenStore';
+import { QBL_CATALOG_PARAM, catalogBookUrl, fetchCatalogBook } from '@/services/qblCatalog';
 
 /**
  * QBL-OS library: a simple page over Readest's own library (the same books,
@@ -60,6 +64,8 @@ interface QblConsoleProps {
   onImportFile?: (file: File) => Promise<boolean>;
   /** The hash of a PDF to open as text, as the reader asks with ?texto=. */
   textFor?: string | null;
+  /** A book of the Qué buen libro site to add, as the site asks with ?agregar=. */
+  addFrom?: string | null;
   /** Removes books from this browser, with their progress and notes. */
   onDeleteBooks?: (books: Book[]) => Promise<void>;
   onShowAbout?: () => void;
@@ -367,6 +373,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
   onClassicView,
   onImportFile,
   textFor,
+  addFrom,
   onDeleteBooks,
   onShowAbout,
   account,
@@ -562,6 +569,60 @@ const QblConsole: React.FC<QblConsoleProps> = ({
     if (pdf) void readAsText(pdf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [textFor, library.length]);
+
+  // A book from the Qué buen libro site: fetched and added like a dropped
+  // file, so with Drive on it also goes to the reader's Drive. The address
+  // leaves the bar first, so a reload does not add it again.
+  const libraryLoaded = useLibraryStore((s) => s.libraryLoaded);
+  const addStarted = useRef(false);
+  useEffect(() => {
+    if (!addFrom || !onImportFile || !libraryLoaded || addStarted.current) return;
+    addStarted.current = true;
+    const here = new URL(window.location.href);
+    here.searchParams.delete(QBL_CATALOG_PARAM);
+    window.history.replaceState(window.history.state, '', here);
+    const url = catalogBookUrl(addFrom, window.location.origin);
+    void (async () => {
+      // A link from the site opens a fresh tab: wait for the Spanish texts, or
+      // the first toast comes out in English.
+      const first = url ? 'Adding the book…' : 'This link is not a book from Qué buen libro.';
+      for (let waited = 0; waited < 4000; waited += 100) {
+        if (i18n.isInitialized && i18n.language?.startsWith('en')) break;
+        if (i18n.isInitialized && i18n.t(first) !== first) break;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      if (!url) {
+        qblTrack('catalog_book_added', { ok: false, reason: 'link' });
+        eventDispatcher.dispatch('toast', {
+          type: 'error',
+          message: _('This link is not a book from Qué buen libro.'),
+        });
+        return;
+      }
+      eventDispatcher.dispatch('toast', { type: 'info', message: _('Adding the book…') });
+      try {
+        const added = await onImportFile(await fetchCatalogBook(url));
+        qblTrack('catalog_book_added', { ok: added });
+        if (!added) return;
+        const drive = settings?.googleDrive?.enabled;
+        eventDispatcher.dispatch('toast', {
+          type: 'info',
+          message: !drive
+            ? _('The book is in your library, in this browser.')
+            : hasValidWebDriveToken()
+              ? _('The book is in your library and is going to your Drive.')
+              : _('The book is in your library. Reconnect Drive to keep it there too.'),
+        });
+      } catch {
+        qblTrack('catalog_book_added', { ok: false, reason: 'download' });
+        eventDispatcher.dispatch('toast', {
+          type: 'error',
+          message: _('The book could not be downloaded. Try again in a moment.'),
+        });
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addFrom, libraryLoaded]);
 
   // Reading needs no account; sending to a reader and sharing ask for one.
   const signedIn = () => {
