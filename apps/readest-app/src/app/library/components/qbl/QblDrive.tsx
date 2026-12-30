@@ -455,6 +455,12 @@ export const QblDrivePickImport: React.FC = () => {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const started = useRef(false);
 
+  // Remember ?probar_drive=1 even before Drive is connected (this component is
+  // always on the library page; the button itself shows only once connected).
+  useEffect(() => {
+    isDrivePickerOn();
+  }, []);
+
   useEffect(() => {
     if (started.current || !libraryLoaded) return;
     started.current = true;

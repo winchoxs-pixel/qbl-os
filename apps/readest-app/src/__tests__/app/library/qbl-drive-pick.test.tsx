@@ -121,6 +121,13 @@ describe('Add from my Drive', () => {
     expect(toast.message).toContain('Notas');
   });
 
+  it('remembers ?probar_drive=1 even before Drive is connected', () => {
+    driveSettings = undefined;
+    window.history.replaceState(null, '', '/library?probar_drive=1');
+    render(<QblDrivePickImport />);
+    expect(window.localStorage.getItem('qbl_drive_picker_on')).toBe('1');
+  });
+
   it('does nothing when nothing was picked', async () => {
     picked = [];
     render(<QblDrivePickImport />);
