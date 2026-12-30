@@ -585,11 +585,9 @@ const QblConsole: React.FC<QblConsoleProps> = ({
     void (async () => {
       // A link from the site opens a fresh tab: wait for the Spanish texts, or
       // the first toast comes out in English.
-      if (i18n.isInitialized || i18n.isInitializing) {
-        await Promise.race([
-          i18n.loadNamespaces('translation').catch(() => undefined),
-          new Promise((resolve) => setTimeout(resolve, 4000)),
-        ]);
+      for (let waited = 0; waited < 4000; waited += 100) {
+        if (i18n.isInitialized && i18n.hasLoadedNamespace('translation')) break;
+        await new Promise((resolve) => setTimeout(resolve, 100));
       }
       if (!url) {
         qblTrack('catalog_book_added', { ok: false, reason: 'link' });
