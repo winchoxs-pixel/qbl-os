@@ -588,7 +588,7 @@ const QblConsole: React.FC<QblConsoleProps> = ({
       const first = url ? 'Adding the book…' : 'This link is not a book from Qué buen libro.';
       for (let waited = 0; waited < 4000; waited += 100) {
         if (i18n.isInitialized && i18n.language?.startsWith('en')) break;
-        if (i18n.isInitialized && i18n.t(first, { defaultValue: '' })) break;
+        if (i18n.isInitialized && i18n.t(first) !== first) break;
         await new Promise((resolve) => setTimeout(resolve, 100));
       }
       if (!url) {
