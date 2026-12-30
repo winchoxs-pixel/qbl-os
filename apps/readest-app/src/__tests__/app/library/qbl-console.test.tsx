@@ -341,10 +341,11 @@ describe('QblConsole', () => {
         addFrom='/libros/la-metamorfosis.epub'
       />,
     );
-    await vi.waitFor(() => expect(onImportFile).toHaveBeenCalledTimes(1));
+    // Up to 4 s for the translations to load first.
+    await vi.waitFor(() => expect(onImportFile).toHaveBeenCalledTimes(1), { timeout: 6000 });
     const file = (onImportFile.mock.calls[0] as unknown as [File])[0];
     expect(file.name).toBe('la-metamorfosis.epub');
-    expect(String(fetchSpy.mock.calls[0]![0])).toBe(
+    expect(fetchSpy.mock.calls.map((call) => String(call[0]))).toContain(
       `${window.location.origin}/libros/la-metamorfosis.epub`,
     );
     cleanup();

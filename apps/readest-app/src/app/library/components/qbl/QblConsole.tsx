@@ -37,6 +37,7 @@ import {
 import { withBasePath } from '@/utils/basePath';
 import BookCover from '@/components/BookCover';
 import QblDrive, { QblDriveNotice } from './QblDrive';
+import i18n from 'i18next';
 import { useLibraryStore } from '@/store/libraryStore';
 import { hasValidWebDriveToken } from '@/services/sync/providers/gdrive/auth/webTokenStore';
 import { QBL_CATALOG_PARAM, catalogBookUrl, fetchCatalogBook } from '@/services/qblCatalog';
@@ -581,16 +582,24 @@ const QblConsole: React.FC<QblConsoleProps> = ({
     here.searchParams.delete(QBL_CATALOG_PARAM);
     window.history.replaceState(window.history.state, '', here);
     const url = catalogBookUrl(addFrom, window.location.origin);
-    if (!url) {
-      qblTrack('catalog_book_added', { ok: false, reason: 'link' });
-      eventDispatcher.dispatch('toast', {
-        type: 'error',
-        message: _('This link is not a book from Qué buen libro.'),
-      });
-      return;
-    }
-    eventDispatcher.dispatch('toast', { type: 'info', message: _('Adding the book…') });
     void (async () => {
+      // A link from the site opens a fresh tab: wait for the Spanish texts, or
+      // the first toast comes out in English.
+      if (i18n.isInitialized || i18n.isInitializing) {
+        await Promise.race([
+          i18n.loadNamespaces('translation').catch(() => undefined),
+          new Promise((resolve) => setTimeout(resolve, 4000)),
+        ]);
+      }
+      if (!url) {
+        qblTrack('catalog_book_added', { ok: false, reason: 'link' });
+        eventDispatcher.dispatch('toast', {
+          type: 'error',
+          message: _('This link is not a book from Qué buen libro.'),
+        });
+        return;
+      }
+      eventDispatcher.dispatch('toast', { type: 'info', message: _('Adding the book…') });
       try {
         const added = await onImportFile(await fetchCatalogBook(url));
         qblTrack('catalog_book_added', { ok: added });
