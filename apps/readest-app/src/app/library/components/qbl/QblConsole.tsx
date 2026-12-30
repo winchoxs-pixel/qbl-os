@@ -586,7 +586,11 @@ const QblConsole: React.FC<QblConsoleProps> = ({
       // A link from the site opens a fresh tab: wait for the Spanish texts, or
       // the first toast comes out in English.
       for (let waited = 0; waited < 4000; waited += 100) {
-        if (i18n.isInitialized && i18n.hasLoadedNamespace('translation')) break;
+        // Every language in the chain (es-CL, es, en), not just the first:
+        // a regional code gets an empty bundle of its own at once.
+        const languages = i18n.isInitialized ? (i18n.languages ?? []) : [];
+        if (languages.length && languages.every((l) => i18n.hasResourceBundle(l, 'translation')))
+          break;
         await new Promise((resolve) => setTimeout(resolve, 100));
       }
       if (!url) {
