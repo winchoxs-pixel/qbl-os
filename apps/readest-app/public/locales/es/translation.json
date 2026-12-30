@@ -3600,5 +3600,11 @@
   "Google asks you to sign in again. Reconnect to keep your books in sync.": "Google pide volver a entrar. Vuelve a conectar para mantener tus libros al día.",
   "Syncing your books with Google Drive: {{n}} of {{total}}": "Sincronizando tus libros con Google Drive: {{n}} de {{total}}",
   "Looking for your books in Google Drive…": "Buscando tus libros en Google Drive…",
-  "Google Drive is in testing: for now only invited accounts can connect.": "Google Drive está en pruebas: por ahora solo pueden conectarse cuentas invitadas."
+  "Google Drive is in testing: for now only invited accounts can connect.": "Google Drive está en pruebas: por ahora solo pueden conectarse cuentas invitadas.",
+  "This link is not a book from Qué buen libro.": "Este enlace no es un libro de Qué buen libro.",
+  "Adding the book…": "Agregando el libro…",
+  "The book is in your library, in this browser.": "El libro ya está en tu biblioteca, en este navegador.",
+  "The book is in your library and is going to your Drive.": "El libro ya está en tu biblioteca y se está guardando en tu Drive.",
+  "The book is in your library. Reconnect Drive to keep it there too.": "El libro ya está en tu biblioteca. Vuelve a conectar Drive para guardarlo también ahí.",
+  "The book could not be downloaded. Try again in a moment.": "No se pudo descargar el libro. Inténtalo de nuevo en un momento."
 }

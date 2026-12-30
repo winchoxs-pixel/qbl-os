@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import QblConsole from '@/app/library/components/qbl/QblConsole';
 import type { Book } from '@/types/book';
+import { useLibraryStore } from '@/store/libraryStore';
 
 vi.mock('@/hooks/useTranslation', () => ({
   useTranslation: () => (key: string, options?: Record<string, string | number>) => {
@@ -326,5 +327,32 @@ describe('QblConsole', () => {
     render(<QblConsole {...props()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
     expect(screen.queryByRole('button', { name: 'Free account' })).toBeNull();
+  });
+  it('adds a book from the Qué buen libro site, and only from there', async () => {
+    useLibraryStore.setState({ libraryLoaded: true });
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => new Response(new Blob(['epub'])));
+    const onImportFile = vi.fn(async () => true);
+    render(
+      <QblConsole
+        {...props()}
+        onImportFile={onImportFile}
+        addFrom='/libros/la-metamorfosis.epub'
+      />,
+    );
+    await vi.waitFor(() => expect(onImportFile).toHaveBeenCalledTimes(1));
+    const file = (onImportFile.mock.calls[0] as unknown as [File])[0];
+    expect(file.name).toBe('la-metamorfosis.epub');
+    expect(String(fetchSpy.mock.calls[0]![0])).toBe(
+      `${window.location.origin}/libros/la-metamorfosis.epub`,
+    );
+    cleanup();
+
+    const other = vi.fn(async () => true);
+    render(<QblConsole {...props()} onImportFile={other} addFrom='https://example.com/x.epub' />);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(other).not.toHaveBeenCalled();
+    useLibraryStore.setState({ libraryLoaded: false });
   });
 });

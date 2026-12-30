@@ -63,6 +63,7 @@ export type QblEvent =
   | 'book_added'
   | 'book_opened'
   | 'pdf_converted'
+  | 'catalog_book_added'
   | 'book_downloaded'
   | 'book_sent'
   | 'book_shared'
